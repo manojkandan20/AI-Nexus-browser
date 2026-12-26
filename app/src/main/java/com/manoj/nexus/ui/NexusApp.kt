@@ -1,0 +1,105 @@
+package com.manoj.nexus.ui
+
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.manoj.nexus.designsystem.Nexus
+import com.manoj.nexus.designsystem.NexusTheme
+import com.manoj.nexus.designsystem.ThemeChoice
+import com.manoj.nexus.ui.screens.AgentScreen
+import com.manoj.nexus.ui.screens.BookmarksScreen
+import com.manoj.nexus.ui.screens.ClipboardScreen
+import com.manoj.nexus.ui.screens.GraphScreen
+import com.manoj.nexus.ui.screens.LearnScreen
+import com.manoj.nexus.ui.screens.OnboardingDialog
+import com.manoj.nexus.ui.screens.ReaderScreen
+import com.manoj.nexus.ui.screens.ResearchResultsScreen
+import com.manoj.nexus.ui.screens.SettingsScreen
+import com.manoj.nexus.ui.screens.ShoppingScreen
+import com.manoj.nexus.ui.screens.SimulatorScreen
+import com.manoj.nexus.ui.screens.TabsScreen
+import com.manoj.nexus.ui.screens.TimeTravelScreen
+import com.manoj.nexus.ui.screens.TwinScreen
+import com.manoj.nexus.ui.screens.WorkspaceDetailScreen
+import com.manoj.nexus.ui.screens.WorkspacesScreen
+
+@Composable
+fun NexusApp(state: AppState) {
+    val s = state.settings
+    val dark = when (s.theme) {
+        ThemeChoice.System -> isSystemInDarkTheme()
+        ThemeChoice.Light -> false
+        ThemeChoice.Dark -> true
+    }
+    val context = LocalContext.current
+    val dynamic = if (s.dynamicColor && Build.VERSION.SDK_INT >= 31) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else null
+    val reduced = s.reduceMotionOverride || state.systemReducedMotion()
+
+    NexusTheme(dark = dark, highContrast = s.highContrast, reducedMotion = reduced, mode = s.mode, dynamicScheme = dynamic) {
+        LaunchedEffect(s.dyslexiaReading, s.highContrast, s.simplifiedUi, dark) { state.browser.applyReadingStyle(dark) }
+        BackHandler(enabled = true) {
+            if (!state.back()) (context as? android.app.Activity)?.moveTaskToBack(true)
+        }
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Box(Modifier.fillMaxSize()) {
+                val motion = Nexus.motion
+                AnimatedContent(
+                    targetState = state.screen,
+                    transitionSpec = { fadeIn(tween(motion.duration(200))) togetherWith fadeOut(tween(motion.duration(150))) },
+                    label = "screen",
+                ) { screen ->
+                    when (screen) {
+                        Screen.Browser -> BrowserScreen(state)
+                        Screen.Tabs -> TabsScreen(state)
+                        Screen.TimeTravel -> TimeTravelScreen(state)
+                        Screen.Bookmarks -> BookmarksScreen(state)
+                        Screen.Twin -> TwinScreen(state)
+                        Screen.Graph -> GraphScreen(state)
+                        is Screen.Agent -> AgentScreen(state, screen.goal)
+                        Screen.Workspaces -> WorkspacesScreen(state)
+                        is Screen.WorkspaceDetail -> WorkspaceDetailScreen(state, screen.id)
+                        Screen.Simulator -> SimulatorScreen(state)
+                        Screen.Shopping -> ShoppingScreen(state)
+                        Screen.Settings -> SettingsScreen(state)
+                        is Screen.Reader -> ReaderScreen(state, screen.view)
+                        Screen.Learn -> LearnScreen(state)
+                        Screen.Clipboard -> ClipboardScreen(state)
+                        Screen.Research -> ResearchResultsScreen(state)
+                    }
+                }
+                // Invisible polite live region: short status lines for TalkBack ("Bookmark added", "3 duplicate tabs closed").
+                Text(
+                    state.announcement,
+                    modifier = Modifier
+                        .size(1.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    color = androidx.compose.ui.graphics.Color.Transparent,
+                )
+            }
+        }
+        if (!s.onboarded) OnboardingDialog(state)
+    }
+}

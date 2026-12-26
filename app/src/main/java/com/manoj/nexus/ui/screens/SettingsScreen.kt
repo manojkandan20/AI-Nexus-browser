@@ -1,0 +1,196 @@
+package com.manoj.nexus.ui.screens
+
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.manoj.nexus.data.SearchEngine
+import com.manoj.nexus.data.SettingsStore
+import com.manoj.nexus.designsystem.InfoBanner
+import com.manoj.nexus.designsystem.Nexus
+import com.manoj.nexus.designsystem.NexusChip
+import com.manoj.nexus.designsystem.NexusIconButton
+import com.manoj.nexus.designsystem.NexusPrimaryButton
+import com.manoj.nexus.designsystem.NexusSecondaryButton
+import com.manoj.nexus.designsystem.NexusTextButton
+import com.manoj.nexus.designsystem.NexusTopBar
+import com.manoj.nexus.designsystem.SectionHeader
+import com.manoj.nexus.designsystem.ThemeChoice
+import com.manoj.nexus.designsystem.ToggleRow
+import com.manoj.nexus.designsystem.readingWidth
+import com.manoj.nexus.ui.AppState
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(state: AppState) {
+    val s = state.settings
+    var key by remember { mutableStateOf("") }
+    var showKey by remember { mutableStateOf(false) }
+    var model by remember { mutableStateOf(s.aiModel) }
+    var confirmWipe by remember { mutableStateOf(false) }
+    val test = rememberAiTask()
+    fun web() { state.browser.refreshWebSettings() }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        NexusTopBar("Settings", onBack = { state.back() })
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Nexus.spacing.gutter)
+                .readingWidth(),
+        ) {
+            // ---------------------------------------------------------- AI
+            SectionHeader("AI provider")
+            Text(
+                "AI features use Claude by Anthropic with your own API key. Without a key, every feature still works with simpler on-device tools.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(Nexus.spacing.sm))
+            Text(
+                if (s.aiConfigured) "A key is saved and encrypted on this phone." else "No key saved. Create one at console.anthropic.com under API keys.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                key, { key = it.trim() },
+                label = { Text(if (s.aiConfigured) "Replace API key" else "Anthropic API key") },
+                singleLine = true,
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = { NexusIconButton(if (showKey) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, if (showKey) "Hide key" else "Show key", { showKey = !showKey }) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(Nexus.spacing.sm))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm), verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                NexusPrimaryButton("Save key", { s.apiKey = key; key = ""; state.announce("Key saved") }, enabled = key.length > 10)
+                if (s.aiConfigured) NexusSecondaryButton("Remove key", { s.apiKey = ""; state.announce("Key removed") })
+            }
+            ToggleRow(
+                "Allow sending page text to the AI",
+                s.aiConsent,
+                { s.aiConsent = it },
+                supporting = "When you use an AI feature, the page's text (and for images, the image address) goes to Anthropic. Nothing is sent in the background.",
+            )
+            OutlinedTextField(model, { model = it.trim() }, label = { Text("Model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text(
+                "Default is ${SettingsStore.DEFAULT_MODEL}. That model needs 30-day data retention on your Anthropic account; if requests fail, try claude-opus-5-5.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            NexusTextButton("Save model", { s.aiModel = model.ifBlank { SettingsStore.DEFAULT_MODEL }; state.announce("Model saved") }, enabled = model != s.aiModel)
+            Text("Effort", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                listOf("low" to "Fast", "medium" to "Balanced", "high" to "Thorough").forEach { (v, l) -> NexusChip(l, s.aiEffort == v, { s.aiEffort = v }) }
+            }
+            Spacer(Modifier.height(Nexus.spacing.sm))
+            NexusSecondaryButton("Test the connection", { test.run { state.ask("Reply with exactly: Connected.", "Test") } }, enabled = state.aiOn)
+            AiOutput(state, test, busyLabel = "Testing…")
+
+            // ---------------------------------------------------------- Appearance
+            SectionHeader("Appearance")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                ThemeChoice.entries.forEach { t -> NexusChip(t.label, s.theme == t, { s.theme = t }) }
+            }
+            if (Build.VERSION.SDK_INT >= 31) ToggleRow("Use my wallpaper colours", s.dynamicColor, { s.dynamicColor = it }, supporting = "Material You colours. Turn off to keep the Nexus palette, which is contrast-checked.")
+
+            // ---------------------------------------------------------- Accessibility
+            SectionHeader("Accessibility")
+            ToggleRow("High contrast", s.highContrast, { s.highContrast = it }, supporting = "Stronger text and outlines in the app, and black-and-white pages.")
+            ToggleRow("Reduce motion", s.reduceMotionOverride, { s.reduceMotionOverride = it }, supporting = "Stops animations, including the ant's walk. Also follows Android's Remove animations setting.")
+            ToggleRow("Dyslexia-friendly reading", s.dyslexiaReading, { s.dyslexiaReading = it }, supporting = "Wider spacing and a clear sans-serif font on web pages and in the reader.")
+            ToggleRow("Less clutter", s.simplifiedUi, { s.simplifiedUi = it }, supporting = "Hides sidebars, pop-ups and animation on pages to reduce cognitive load.")
+            Text("Web page text size: ${s.webTextZoom}%", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Nexus.spacing.sm))
+            Slider(
+                s.webTextZoom.toFloat(), { s.webTextZoom = (it / 10).toInt() * 10; web() }, valueRange = 50f..250f, steps = 19,
+                modifier = Modifier.semantics { contentDescription = "Web page text size"; stateDescription = "${s.webTextZoom} percent" },
+            )
+            if (Build.VERSION.SDK_INT >= 33) ToggleRow("Dark web pages", s.forceDarkPages, { s.forceDarkPages = it; web() }, supporting = "Darkens light pages when the app is in dark theme.")
+            ToggleRow("Show the ant mascot", s.mascotEnabled, { s.mascotEnabled = it }, supporting = "The ant shows research progress. When off, you still get the same updates as text.")
+
+            // ---------------------------------------------------------- Browsing
+            SectionHeader("Browsing")
+            Text("Search engine", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                SearchEngine.entries.forEach { e -> NexusChip(e.label, s.searchEngine == e, { s.searchEngine = e }) }
+            }
+            ToggleRow("Block third-party cookies", s.blockThirdPartyCookies, { s.blockThirdPartyCookies = it; web() })
+            ToggleRow("JavaScript", s.javascriptEnabled, { s.javascriptEnabled = it; web() }, supporting = "Most sites need it. AI page reading also needs it.")
+
+            // ---------------------------------------------------------- Intelligence & privacy
+            SectionHeader("Intelligence and privacy")
+            ToggleRow("Learn from my browsing", s.learnFromBrowsing, { s.learnFromBrowsing = it }, supporting = "Builds your interest profile on this phone. You can see and delete it in My memory.")
+            ToggleRow("Suggest next steps", s.predictiveNavigation, { s.predictiveNavigation = it }, supporting = "Predictive navigation chips under the page.")
+            ToggleRow("Daily briefing on the home page", s.ambientSuggestions, { s.ambientSuggestions = it })
+            ToggleRow("Save page versions", s.savePageVersions, { s.savePageVersions = it }, supporting = "Keeps the text of pages you visit so Time travel can compare versions.")
+            ToggleRow("Price watch", s.priceWatch, { s.priceWatch = it }, supporting = "Records prices on product pages you visit.")
+            Spacer(Modifier.height(Nexus.spacing.sm))
+            NexusSecondaryButton("Delete all my data", { confirmWipe = true })
+
+            SectionHeader("About")
+            Text("AI Nexus Browser 0.1 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
+            Text("Built with the Nexus Design System: 4dp spacing grid, 48dp touch targets, WCAG-checked colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(Nexus.spacing.xxxl))
+        }
+    }
+    if (confirmWipe) AlertDialog(
+        onDismissRequest = { confirmWipe = false },
+        title = { Text("Delete all your data?") },
+        text = { Text("History, bookmarks, workspaces, memory, page versions, prices and clipboard are deleted from this phone. Your AI key and settings stay.") },
+        confirmButton = { NexusTextButton("Delete everything", { state.store.wipeEverything(); confirmWipe = false; state.announce("All data deleted") }) },
+        dismissButton = { NexusTextButton("Cancel", { confirmWipe = false }) },
+    )
+}
+
+/** First run: three honest choices, all of them optional and changeable later. */
+@Composable
+fun OnboardingDialog(state: AppState) {
+    val s = state.settings
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Welcome to AI Nexus") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("A browser that helps you get things done. A few choices first; you can change them any time in Settings.", style = MaterialTheme.typography.bodyLarge)
+                Spacer(Modifier.height(Nexus.spacing.sm))
+                ToggleRow("Learn from my browsing", s.learnFromBrowsing, { s.learnFromBrowsing = it }, supporting = "Off by default. Stays on this phone.")
+                ToggleRow("Dyslexia-friendly reading", s.dyslexiaReading, { s.dyslexiaReading = it })
+                ToggleRow("High contrast", s.highContrast, { s.highContrast = it })
+                ToggleRow("Reduce motion", s.reduceMotionOverride, { s.reduceMotionOverride = it })
+                Spacer(Modifier.height(Nexus.spacing.sm))
+                InfoBanner("AI features work on your phone right away. For full AI, add your own Anthropic key later in Settings.")
+            }
+        },
+        confirmButton = { NexusPrimaryButton("Get started", { s.onboarded = true }) },
+    )
+}
