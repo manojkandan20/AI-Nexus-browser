@@ -122,15 +122,6 @@ time.sleep(1)
 shot("search-lens-compare", "Classic results")
 back()
 
-# 3b. Search from the address bar goes to Nexus Search too
-start()
-tap("Address and search", wait=1)
-type_text("best budget laptop")
-key("KEYCODE_ENTER")
-time.sleep(3)
-shot("address-bar-search", "Refine")
-back()
-
 # 4. Plan a goal (agent + ant)
 start()
 tap("Plan", wait=1)
@@ -138,6 +129,15 @@ tap("A goal, like", wait=1)
 type_text("plan a weekend trip to goa")
 tap("Plan it with Nexus", exact=True, wait=4)
 shot("agent-plan", "Task agent")
+back()
+
+# 3b. Search from the address bar goes to Nexus Search too
+start()
+tap("Address and search", wait=1)
+type_text("best budget laptop")
+key("KEYCODE_ENTER")
+time.sleep(3)
+shot("address-bar-search", "Refine")
 back()
 
 # 5. Address bar: a real page
