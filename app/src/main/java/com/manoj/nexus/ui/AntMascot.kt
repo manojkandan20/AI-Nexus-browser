@@ -45,6 +45,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import com.manoj.nexus.designsystem.Nexus
 import kotlin.math.sin
 
@@ -151,24 +157,28 @@ private val TIPS = listOf(
     "Type a goal right in the address bar, like \"best phone under ₹30,000\".",
 )
 
+/** Leg rhythm from the frame clock, so the ant keeps walking even when the system animation scale is low. */
+@Composable
+private fun rememberStride(speed: Float = 14f, running: Boolean = true): Float {
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(running, speed) {
+        if (!running) return@LaunchedEffect
+        var last = 0L
+        while (true) withFrameNanos { t -> if (last != 0L) phase = (phase + (t - last) / 1e9f * speed) % 6.2832f; last = t }
+    }
+    return phase
+}
+
 /**
- * The ant on the home page. It greets you, gives a tip each time you tap it, and walks off
- * to work when you start a task. Reduced motion: it stands still and the task starts at once.
+ * The ant on the home page. It wanders back and forth over its own lane above the speech bubble,
+ * gives a tip each time you tap it, and runs off to work when you start a task.
+ * With Reduce motion on (Settings, Accessibility) it stands still and the task starts at once.
  */
 @Composable
-fun AntGreeting(greeting: String, leaving: Boolean, onLeft: () -> Unit, modifier: Modifier = Modifier) {
-    val reduced = Nexus.motion.reduced
+fun AntGreeting(greeting: String, leaving: Boolean, onLeft: () -> Unit, modifier: Modifier = Modifier, still: Boolean = false) {
     var tip by remember { mutableIntStateOf(0) }
     val message = if (tip == 0) "$greeting! I'm Nexus. ${TIPS[0]}" else TIPS[tip % TIPS.size]
-    val walk = remember { Animatable(0f) }
-    LaunchedEffect(leaving) {
-        if (leaving) {
-            if (!reduced) walk.animateTo(1f, tween(750, easing = LinearEasing))
-            onLeft()
-            walk.snapTo(0f)
-        }
-    }
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Show another tip") { tip++ }
@@ -176,24 +186,43 @@ fun AntGreeting(greeting: String, leaving: Boolean, onLeft: () -> Unit, modifier
                 liveRegion = LiveRegionMode.Polite
                 contentDescription = "Nexus the ant says: $message"
             },
-        verticalAlignment = Alignment.Bottom,
     ) {
-        BoxWithConstraints(Modifier.size(84.dp, 64.dp)) {
-            val idle = rememberInfiniteTransition(label = "idle")
-            val bob by idle.animateFloat(0f, if (reduced) 0f else 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "bob")
-            val legs by idle.animateFloat(0f, if (reduced) 0f else 6.283f, infiniteRepeatable(tween(420, easing = LinearEasing)), label = "legs")
-            val travel = 300.dp * walk.value
-            Box(Modifier.offset(x = travel, y = (-3).dp * bob)) {
-                Ant(walkPhase = if (leaving) legs else bob * 0.6f, facingRight = true, holdingLeaf = false, width = 80.dp, height = 60.dp)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp)) {
+            val laneDp = (maxWidth - 72.dp).value.coerceAtLeast(0f)
+            var x by remember { mutableFloatStateOf(0f) }
+            var target by remember { mutableFloatStateOf(laneDp * 0.6f) }
+            var pausedUntil by remember { mutableLongStateOf(0L) }
+            val moving = !still && (leaving || System.nanoTime() >= pausedUntil || x != target)
+            val stride = rememberStride(if (leaving) 26f else 14f, running = !still)
+            LaunchedEffect(still, leaving, laneDp) {
+                if (still) { if (leaving) onLeft(); return@LaunchedEffect }
+                var last = 0L
+                val rnd = kotlin.random.Random(System.nanoTime())
+                while (true) {
+                    withFrameNanos { t ->
+                        val dt = if (last == 0L) 0f else (t - last) / 1e9f; last = t
+                        if (leaving) target = laneDp + 120f
+                        if (t < pausedUntil && !leaving) return@withFrameNanos
+                        val speed = if (leaving) 420f else 70f // dp per second
+                        val d = target - x
+                        if (kotlin.math.abs(d) <= speed * dt) {
+                            x = target
+                            if (!leaving) { pausedUntil = t + (600 + rnd.nextInt(1600)) * 1_000_000L; target = rnd.nextFloat() * laneDp }
+                        } else x += kotlin.math.sign(d) * speed * dt
+                    }
+                    if (leaving && x >= laneDp + 110f) { onLeft(); x = 0f; target = laneDp * 0.5f; break }
+                }
+            }
+            val facingRight = target >= x
+            Box(Modifier.offset(x = x.dp, y = if (moving && !still) (kotlin.math.sin(stride * 2) * 1.5f).dp else 0.dp)) {
+                Ant(walkPhase = if (still) 0f else stride, facingRight = facingRight, holdingLeaf = false, width = 64.dp, height = 48.dp)
             }
         }
         Surface(
-            shape = RoundedCornerShape(topStart = Nexus.radii.lg, topEnd = Nexus.radii.lg, bottomEnd = Nexus.radii.lg, bottomStart = Nexus.radii.xs),
+            shape = RoundedCornerShape(topStart = Nexus.radii.xs, topEnd = Nexus.radii.lg, bottomEnd = Nexus.radii.lg, bottomStart = Nexus.radii.lg),
             color = com.manoj.nexus.designsystem.glassFill(strong = true),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-            modifier = Modifier
-                .weight(1f)
-                .padding(bottom = Nexus.spacing.md),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 if (leaving) "On my way! I'll be back with what I find." else message,
@@ -201,6 +230,67 @@ fun AntGreeting(greeting: String, leaving: Boolean, onLeft: () -> Unit, modifier
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(Nexus.spacing.md),
             )
+        }
+    }
+}
+
+/**
+ * While Nexus researches, the ant runs here and there across the whole screen, turning toward
+ * where it's going. When it finds results it carries a leaf to the corner and waits; tap it to see them.
+ * It never takes touches except on itself, so the page underneath keeps working.
+ * The progress is also given in words (the lane and TalkBack), so nothing depends on seeing it move.
+ */
+@Composable
+fun RoamingAnt(state: AntState, onOpenResults: () -> Unit, still: Boolean) {
+    if (state is AntState.Idle || still) return
+    val found = state is AntState.Found
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = (maxWidth - 56.dp).value; val h = (maxHeight - 200.dp).value
+        var x by remember { mutableFloatStateOf(w * 0.5f) }
+        var y by remember { mutableFloatStateOf(h * 0.5f) }
+        var tx by remember { mutableFloatStateOf(w * 0.2f) }
+        var ty by remember { mutableFloatStateOf(h * 0.3f) }
+        var heading by remember { mutableFloatStateOf(0f) }
+        val stride = rememberStride(if (found) 10f else 24f)
+        LaunchedEffect(found, w, h) {
+            val rnd = kotlin.random.Random(System.nanoTime())
+            var last = 0L
+            if (found) { tx = w - 8f; ty = h + 40f }
+            while (true) {
+                withFrameNanos { t ->
+                    val dt = if (last == 0L) 0f else ((t - last) / 1e9f).coerceAtMost(0.05f); last = t
+                    val dx = tx - x; val dy = ty - y
+                    val dist = kotlin.math.hypot(dx, dy)
+                    val speed = if (found) 140f else 240f
+                    if (dist < speed * dt + 1f) {
+                        x = tx; y = ty
+                        if (!found) {
+                            // Pick the next spot: mostly short dashes, sometimes across the screen, like a busy ant.
+                            val far = rnd.nextFloat() < 0.3f
+                            tx = (if (far) rnd.nextFloat() * w else (x + (rnd.nextFloat() - 0.5f) * 220f)).coerceIn(0f, w)
+                            ty = (if (far) 60f + rnd.nextFloat() * (h - 60f) else (y + (rnd.nextFloat() - 0.5f) * 220f)).coerceIn(60f, h)
+                        }
+                    } else {
+                        x += dx / dist * speed * dt; y += dy / dist * speed * dt
+                        // Turn smoothly toward the direction of travel.
+                        val want = Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()).toFloat()
+                        var diff = ((want - heading + 540f) % 360f) - 180f
+                        heading += diff.coerceIn(-540f * dt, 540f * dt)
+                    }
+                }
+            }
+        }
+        val atRest = found && kotlin.math.hypot(tx - x, ty - y) < 2f
+        Box(
+            Modifier
+                .offset(x = x.dp, y = y.dp)
+                .size(56.dp)
+                .graphicsLayer { rotationZ = if (atRest) 0f else heading }
+                .semantics { if (!found) invisibleToUser() }
+                .then(if (found) Modifier.clickable(role = Role.Button, onClickLabel = "See the sites the ant found", onClick = onOpenResults) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Ant(walkPhase = if (atRest) 0f else stride, facingRight = true, holdingLeaf = found, width = 52.dp, height = 40.dp)
         }
     }
 }

@@ -236,7 +236,7 @@ fun SearchScreen(state: AppState, initialQuery: String) {
                 Spacer(Modifier.height(Nexus.spacing.xxl))
             }
         }
-        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
+        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled && state.settings.reduceMotionOverride)
     }
 }
 

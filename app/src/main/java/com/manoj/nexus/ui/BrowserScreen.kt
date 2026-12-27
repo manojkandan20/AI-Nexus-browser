@@ -168,7 +168,7 @@ fun BrowserScreen(state: AppState) {
         val showNext = state.settings.mood != Mood.Focus && state.settings.predictiveNavigation &&
             tab != null && !tab.isHome && !editing && state.predictions.isNotEmpty()
         if (showNext) PredictionRow(state)
-        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
+        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled && state.settings.reduceMotionOverride)
         BottomBar(state)
     }
 

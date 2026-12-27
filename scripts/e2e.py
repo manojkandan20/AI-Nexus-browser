@@ -81,7 +81,9 @@ def shot(name, expect=None):
     report.append(f"{n:02d} {name}: {'running' if ok else 'CRASHED'}" + ("" if expect is None else f", '{expect}' {'shown' if seen else 'MISSING'}"))
 
 def tap_scroll(label, exact=False, wait=2, required=True, swipes=10):
-    """Scrolls down until the label shows, then taps it."""
+    """Scrolls down until the label shows, then taps it. Closes the keyboard first, so swipes don't type."""
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False):
+        key("KEYCODE_BACK")
     for _ in range(swipes):
         if find(label, exact):
             return tap(label, exact, wait, required)
@@ -118,7 +120,7 @@ shot("home", "What would you like to achieve today")
 # 2. The ant and today's discovery
 tap("Nexus the ant says", wait=1)
 shot("ant-tip")
-tap("Reveal", exact=True, wait=1, required=False)
+tap_scroll("Reveal", exact=True, wait=1, required=False)
 shot("discovery-revealed", "Explore it with Nexus")
 
 # 3. New way to search: ask from the home page
@@ -184,12 +186,13 @@ back(2)
 
 # 7. Menu, tabs, settings
 tap("Menu", exact=True, wait=2)
-shot("menu", "Library")
-tap("Settings", exact=True, wait=2)
+shot("menu", "Achieve")
+tap_scroll("Settings", exact=True, wait=2)
 shot("settings", "AI provider")
 tap("Appearance", wait=2)
 shot("settings-appearance", "Glass theme")
 back(2)
+start()
 tap("Tabs,", wait=2)
 shot("tabs")
 back()
@@ -250,6 +253,27 @@ back()
 start(); tap_scroll("All modules", exact=True); tap_scroll("Decision lab", exact=True)
 adb("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(1)
 shot("what-if-outcomes", "Outcomes")
+
+# 9c. API key path on a real device: a wrong key must give a clear reason with the HTTP status.
+start(); tap("Menu", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+tap_scroll("Anthropic API key", wait=1, required=False) or tap_scroll("API key", wait=1)
+type_text("sk-ant-api03-e2e-invalid-key-0000000000000")
+tap_scroll("Save and turn on AI", exact=True, wait=12)
+tap_scroll("Show details", exact=True, wait=1, required=False)
+shot("api-key-wrong", "didn't accept this API key")
+shot("api-key-details", "HTTP 401")
+
+# 9d. The ant runs around the screen while Nexus works (AI is "on" with the test key, so research starts)
+start()
+tap("Research", exact=True, wait=1)
+tap("Investigate a topic", wait=1)
+type_text("ant colonies")
+tap("Start the investigation", exact=True, wait=0.3)
+shot("ant-roaming-1"); time.sleep(0.7); shot("ant-roaming-2", "Investigating")
+time.sleep(6)
+# Remove the test key again
+start(); tap("Menu", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+tap_scroll("Remove key", exact=True, wait=1, required=False)
 
 # 9. Dark theme
 adb("shell", "cmd", "uimode", "night", "yes")

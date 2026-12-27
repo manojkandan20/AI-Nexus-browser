@@ -146,8 +146,12 @@ class ClaudeProvider(
         } catch (e: AnthropicServiceException) {
             serviceFailure(e)
         } catch (e: Throwable) {
-            // Catch everything (including Errors) so a library problem shows a message instead of closing the app.
-            ioFailure(e)
+            // Catch everything (including Errors). If the SDK can't run on this phone, use plain HTTP instead.
+            val sdk = ioFailure(e)
+            when (val raw = RawClaude(apiKey, effort).complete(modelId, system, prompt, jpegs)) {
+                is AiResult.Failure -> raw.copy(detail = (raw.detail ?: "") + " · SDK: " + (sdk.detail ?: ""))
+                else -> raw
+            }
         }
     }
 
@@ -180,11 +184,13 @@ class ClaudeProvider(
                 break
             }
             val text = texts.joinToString("\n").trim()
-            (if (text.isBlank()) AiResult.Failure("The research came back empty.") else AiResult.Success(text)) to sources.values.toList()
+            (if (text.isBlank()) AiResult.Failure("The research came back empty.", "No text in the answer.") else AiResult.Success(text)) to sources.values.toList()
         } catch (e: AnthropicServiceException) {
             serviceFailure(e) to emptyList()
         } catch (e: Throwable) {
-            ioFailure(e) to emptyList()
+            val sdk = ioFailure(e)
+            val (raw, src) = RawClaude(apiKey, effort).research(model, system, prompt)
+            (if (raw is AiResult.Failure) raw.copy(detail = (raw.detail ?: "") + " · SDK: " + (sdk.detail ?: "")) else raw) to src
         }
     }
 

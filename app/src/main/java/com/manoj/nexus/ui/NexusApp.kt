@@ -119,6 +119,8 @@ fun NexusApp(state: AppState) {
                         is Screen.Handoff -> com.manoj.nexus.ui.screens.HandoffScreen(state, screen.incoming)
                     }
                 }
+                // The ant runs around the screen while Nexus researches (above everything, passes touches through).
+                if (s.mascotEnabled) RoamingAnt(state.ant, onOpenResults = { state.open(Screen.Research) }, still = s.reduceMotionOverride)
                 // Invisible polite live region: short status lines for TalkBack ("Bookmark added", "3 duplicate tabs closed").
                 Text(
                     state.announcement,

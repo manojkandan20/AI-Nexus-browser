@@ -161,6 +161,7 @@ fun HomePage(state: AppState) {
                 greeting = greeting(),
                 leaving = leaving,
                 onLeft = { leaving = false; state.open(target()) },
+                still = s.reduceMotionOverride,
             )
         }
 

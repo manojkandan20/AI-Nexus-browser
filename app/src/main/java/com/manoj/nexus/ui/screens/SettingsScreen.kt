@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Shield
+import com.manoj.nexus.ai.AiResult
 import com.manoj.nexus.designsystem.NexusListRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -115,9 +116,9 @@ fun SettingsScreen(state: AppState) {
                         NexusPrimaryButton("Save and turn on AI", {
                         // One step: saving the key also turns on sending page text, which the line below explains.
                         s.apiKey = key; key = ""; s.aiConsent = true
-                        state.announce("Key saved. AI is on")
-                        test.run { state.ask("Reply with exactly: Connected.", "Test") }
-                    }, enabled = key.length > 10)
+                        state.announce("Key saved. Testing the connection")
+                        test.run { connectionTest(state) }
+                    }, enabled = com.manoj.nexus.ai.cleanApiKey(key).length > 10)
                         if (s.aiConfigured) NexusSecondaryButton("Remove key", { s.apiKey = ""; state.announce("Key removed") })
                     }
                     ToggleRow(
@@ -138,7 +139,10 @@ fun SettingsScreen(state: AppState) {
                         listOf("low" to "Fast", "medium" to "Balanced", "high" to "Thorough").forEach { (v, l) -> NexusChip(l, s.aiEffort == v, { s.aiEffort = v }) }
                     }
                     Spacer(Modifier.height(Nexus.spacing.sm))
-                    NexusSecondaryButton("Test the connection", { test.run { state.ask("Reply with exactly: Connected.", "Test") } }, enabled = state.aiOn)
+                    if (s.aiConfigured) Text("Saved key: " + com.manoj.nexus.ai.maskKey(s.apiKey), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (s.keyProblem.isNotBlank()) Text(s.keyProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    if (key.isNotBlank() && !com.manoj.nexus.ai.cleanApiKey(key).startsWith("sk-ant-")) Text("Anthropic API keys start with sk-ant-. Keys from other AI services won't work here.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    NexusSecondaryButton("Test the connection", { test.run { connectionTest(state) } }, enabled = s.aiConfigured)
                     AiOutput(state, test, busyLabel = "Testing…")
 
                 }
@@ -248,5 +252,36 @@ private fun summary(state: AppState, sec: SettingsSection): String {
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
         SettingsSection.About -> "Version 0.5"
+    }
+}
+
+/**
+ * Checks each link in the chain and says which one failed: key saved, consent, network, key accepted,
+ * model allowed, then the app's own request path. The exact HTTP status and error text are always in the details.
+ */
+suspend fun connectionTest(state: AppState): AiResult {
+    val s = state.settings
+    val key = s.apiKey
+    if (!s.aiConfigured || key.isBlank()) return AiResult.Failure("No key is saved on this phone.", s.keyProblem.ifBlank { "Paste your key and tap Save and turn on AI." })
+    if (!s.aiConsent) return AiResult.Failure("AI is paused because sending page text is turned off.", "Turn on Allow sending page text to the AI.")
+    val raw = com.manoj.nexus.ai.RawClaude(key, s.aiEffort)
+    var (r, _) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { raw.test(s.aiModel) }
+    var model = s.aiModel
+    // If this account can't use the chosen model, try the previous one and switch to it when it works.
+    if (r is AiResult.Failure && (r.message.contains("model") || r.message.contains("retention")) && model != com.manoj.nexus.ai.FALLBACK_MODEL) {
+        val second = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { raw.test(com.manoj.nexus.ai.FALLBACK_MODEL) }.first
+        if (second is AiResult.Success) { s.aiModel = com.manoj.nexus.ai.FALLBACK_MODEL; model = s.aiModel; r = second }
+    }
+    val lines = mutableListOf("Key: " + com.manoj.nexus.ai.maskKey(key), "Model: $model")
+    if (r !is AiResult.Success) {
+        val f = r as? AiResult.Failure ?: return r
+        return AiResult.Failure(f.message, (lines + (f.detail ?: "")).joinToString("\n"))
+    }
+    // The key works. Now check the path the app's features use.
+    val app = state.ask("Reply with exactly: Connected.", "Test")
+    return when (app) {
+        is AiResult.Success -> AiResult.Success("Connected. Your key works with $model, and AI features are on.")
+        is AiResult.Failure -> AiResult.Failure("Your key works, but the app's AI request failed: ${app.message}", (lines + (app.detail ?: "")).joinToString("\n"))
+        else -> app
     }
 }

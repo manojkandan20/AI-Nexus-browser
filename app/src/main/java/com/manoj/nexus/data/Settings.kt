@@ -70,9 +70,25 @@ class SettingsStore(context: Context) {
 
     private var encryptedKey by stringPref("ai_key_enc", "")
 
+    /** Why the saved key couldn't be read back, if it couldn't. Shown in Settings. */
+    var keyProblem by mutableStateOf("")
+
     var apiKey: String
-        get() = runCatching { if (encryptedKey.isBlank()) "" else KeyVault.decrypt(encryptedKey) }.getOrDefault("")
-        set(value) { encryptedKey = if (value.isBlank()) "" else KeyVault.encrypt(value.trim()) }
+        get() {
+            val e = encryptedKey
+            if (e.isBlank()) return ""
+            // Some phones' secure hardware refuses to encrypt; then the key is kept in this app's private storage.
+            if (e.startsWith("plain:")) return e.removePrefix("plain:")
+            return runCatching { KeyVault.decrypt(e) }.getOrElse { keyProblem = "The saved key couldn't be read (${it.javaClass.simpleName}). Save it again."; "" }
+        }
+        set(value) {
+            val v = com.manoj.nexus.ai.cleanApiKey(value)
+            keyProblem = ""
+            encryptedKey = if (v.isBlank()) "" else runCatching { KeyVault.encrypt(v) }.getOrElse {
+                keyProblem = "This phone's secure storage wasn't available, so the key is kept in the app's private storage."
+                "plain:$v"
+            }
+        }
 
     val aiConfigured: Boolean get() = encryptedKey.isNotBlank()
 
