@@ -116,7 +116,7 @@ fun AgentScreen(state: AppState, initialGoal: String) {
                     // Without AI the ant opens the plan's searches so the person can research them.
                     val steps = (p ?: IntentEngine.offlinePlan(goal)).steps
                     steps.forEachIndexed { i, s -> s.query?.let { q -> state.browser.newTab(state.browser.searchUrl(q), background = i > 0) } }
-                    state.researchText = "No AI key, so I opened ${steps.size} searches as tabs for you to look through. Save the best pages to this workspace from the assistant's Save tab."
+                    state.researchText = "I opened ${steps.size} searches as tabs for you to look through. Save the best pages to this workspace from the assistant's Save tab."
                     state.researchSources = emptyList()
                     saveWorkspace(state, goal, p, emptyList())
                     state.ant = AntState.Found("Opened ${steps.size} searches as tabs.", emptyList())
@@ -146,7 +146,7 @@ fun AgentScreen(state: AppState, initialGoal: String) {
                 InfoBanner("Nexus researches and recommends. It never buys, books or messages anyone; you confirm and pay yourself.", icon = Icons.Filled.Gavel)
                 if (!state.aiOn) {
                     Spacer(Modifier.height(Nexus.spacing.sm))
-                    InfoBanner("Without an AI key the plan is made on your phone and research opens searches as tabs.", actionLabel = "Add key", onAction = { state.open(Screen.Settings) })
+                    InfoBanner("Nexus makes the plan on your phone, then opens the searches as tabs for you.")
                 }
             }
             val p = plan

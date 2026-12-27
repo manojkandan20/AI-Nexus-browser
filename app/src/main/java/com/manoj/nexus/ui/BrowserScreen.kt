@@ -35,10 +35,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -47,10 +47,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -232,15 +230,15 @@ private fun HomeBar(state: AppState, onType: () -> Unit, onVoice: (() -> Unit)?)
                     .semantics { role = Role.Button },
             ) {
                 Box(Modifier.padding(horizontal = Nexus.spacing.xl, vertical = Nexus.spacing.md), contentAlignment = Alignment.CenterStart) {
-                    Text("Ask, search or give a task", style = MaterialTheme.typography.bodyLarge)
+                    Text("Search or type a site", style = MaterialTheme.typography.bodyLarge)
                 }
             }
             if (onVoice != null) Surface(
                 onClick = onVoice,
                 shape = CircleShape,
-                color = Nexus.extra.aiAccent,
-                contentColor = Nexus.extra.onAiAccent,
-                modifier = Modifier.size(Nexus.sizes.action).semantics { contentDescription = "Speak to Nexus"; role = Role.Button },
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(Nexus.sizes.action).semantics { contentDescription = "Search by voice"; role = Role.Button },
             ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Mic, contentDescription = null) } }
         }
         val tabs = state.browser.tabs.size
@@ -372,7 +370,7 @@ private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, on
         OutlinedTextField(
             value = query,
             onValueChange = onQuery,
-            placeholder = { Text("Ask, search or give a task") },
+            placeholder = { Text("Search or type a site") },
             maxLines = 3,
             shape = RoundedCornerShape(Nexus.radii.xl),
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline),
@@ -383,10 +381,10 @@ private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, on
                 .focusRequester(requester)
                 // A hardware Enter key sends too, not just the keyboard's action key.
                 .onPreviewKeyEvent { e -> if (e.key == Key.Enter && e.type == KeyEventType.KeyDown) { onSend(); true } else false }
-                .semantics { contentDescription = "Ask, search or give a task" },
+                .semantics { contentDescription = "Search or type a site" },
         )
         Spacer(Modifier.width(Nexus.spacing.sm))
-        if (query.text.isBlank() && onVoice != null) RoundAction(Icons.Filled.Mic, "Speak to Nexus", Nexus.extra.aiAccent, Nexus.extra.onAiAccent, onVoice)
+        if (query.text.isBlank() && onVoice != null) RoundAction(Icons.Filled.Mic, "Search by voice", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onVoice)
         else RoundAction(Icons.Filled.ArrowUpward, "Send", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onSend)
     }
 }
@@ -424,7 +422,7 @@ private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) 
             .then(if (active) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
             .combinedClickable(
                 onClickLabel = "Open Nexus",
-                onLongClickLabel = if (onLongClick != null) "Ask by voice" else null,
+                onLongClickLabel = if (onLongClick != null) "Search by voice" else null,
                 onLongClick = onLongClick,
                 role = Role.Button,
                 onClick = onClick,
@@ -438,7 +436,7 @@ private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) 
 // Choices while typing
 // ------------------------------------------------------------------------------------------------
 
-/** What Nexus can do with these words. The marked one is what Enter does; any other is one tap away. */
+/** Enter searches the web or opens the site. Handing the words to Nexus is one tap away. */
 @Composable
 private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
     val q = query.trim()
@@ -451,21 +449,9 @@ private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
     fun visit(url: String) { onDone(); state.go(url) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Nexus.spacing.gutter)) {
         if (q.isNotEmpty()) {
-            val best = pickIntent(q, state.settings.answerFirst)
-            item {
-                Text(
-                    "Nexus picks what fits. You can change it.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = Nexus.spacing.md),
-                )
-            }
-            items(barChoices(q), key = { "c" + it.name }) { i -> ChoiceCard(state, i, chosen = i == best) { run(i) } }
-            if (q.contains(' ')) {
-                item { SectionHeader("Or keep working on it") }
-                item { NexusListRow("Research it in depth", supporting = "Sources, evidence and where they disagree", icon = Icons.Filled.TravelExplore, onClick = { run(BarIntent.Research) }) }
-                item { NexusListRow("Make it a goal", supporting = "Steps, budget and notes that stay with you", icon = Icons.Filled.Flag, onClick = { run(BarIntent.Goal) }) }
-            }
+            val best = pickIntent(q)
+            item { Spacer(Modifier.height(Nexus.spacing.lg)) }
+            items(barChoices(q, state.aiOn), key = { "c" + it.name }) { i -> ChoiceCard(state, i, chosen = i == best) { run(i) } }
         }
         if (marks.isNotEmpty() || history.isNotEmpty()) item { SectionHeader("Seen before") }
         items(marks, key = { "b" + it.url }) { b -> NexusListRow(b.title.ifBlank { b.url }, supporting = hostOf(b.url), icon = Icons.Filled.Star, onClick = { visit(b.url) }) }
@@ -478,16 +464,16 @@ private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
 private fun ChoiceCard(state: AppState, intent: BarIntent, chosen: Boolean, onClick: () -> Unit) {
     val (icon, title, line) = when (intent) {
         BarIntent.Site -> Triple<ImageVector?, String, String>(Icons.Filled.Language, "Open the site", "Go straight to this address")
-        BarIntent.Task -> Triple<ImageVector?, String, String>(null, "Hand it to Nexus", "It plans the steps first, and you decide")
-        BarIntent.Answer -> Triple<ImageVector?, String, String>(Icons.Filled.Search, "Get an answer", if (state.aiOn) "With the sites it came from" else "From your history, with links to search")
-        else -> Triple<ImageVector?, String, String>(Icons.Filled.Public, "Search the web", "${state.settings.searchEngine.label} results, no AI")
+        BarIntent.Task -> Triple<ImageVector?, String, String>(null, "Plan it with Nexus", "Steps you can check and follow")
+        BarIntent.Answer -> Triple<ImageVector?, String, String>(Icons.Filled.AutoAwesome, "Get an answer", "With the sites it came from")
+        BarIntent.Web -> Triple<ImageVector?, String, String>(Icons.Filled.Search, "Search the web", "With ${state.settings.searchEngine.label}")
     }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth().padding(bottom = Nexus.spacing.sm).semantics { role = Role.Button; if (chosen) stateDescription = "Suggested, Enter does this" },
+        modifier = Modifier.fillMaxWidth().padding(bottom = Nexus.spacing.sm).semantics { role = Role.Button; if (chosen) stateDescription = "Enter does this" },
     ) {
         Row(Modifier.padding(horizontal = Nexus.spacing.lg, vertical = Nexus.spacing.md), verticalAlignment = Alignment.CenterVertically) {
             TrailNode(icon, amber = icon == null)
@@ -583,7 +569,7 @@ fun rememberVoiceInput(onResult: (String) -> Unit): (() -> Unit)? {
         launcher.launch(
             Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a site, a search or a goal"),
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a site or a search"),
         )
     }
 }

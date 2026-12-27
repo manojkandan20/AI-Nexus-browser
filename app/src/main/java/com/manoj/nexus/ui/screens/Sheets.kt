@@ -162,7 +162,7 @@ fun AssistantSheet(state: AppState) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!state.aiOn) Text(
-                    "On-device mode. Add an AI key in Settings for full answers.",
+                    "Works on your phone. Nothing is sent.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Nexus.spacing.xs),
@@ -311,7 +311,7 @@ private fun AskSection(state: AppState) {
         val words = TextTools.contentWords(q).toSet()
         val best = page?.let { p -> TextTools.sentences(p.text).sortedByDescending { s -> TextTools.contentWords(s).count { it in words } }.take(3) } ?: emptyList()
         Column {
-            InfoBanner("No AI key, so here are the lines on the page that best match your question.")
+            InfoBanner("Here are the lines on the page that best match your question.")
             best.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Nexus.spacing.sm)) }
         }
     })

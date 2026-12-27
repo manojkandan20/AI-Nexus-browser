@@ -287,7 +287,7 @@ fun LearnScreen(state: AppState) {
                         })
                     }
                 }
-                AiOutput(state, task, offline = { InfoBanner("Without an AI key you can still use the flashcards and quiz below, made on your phone.") }, busyLabel = "Preparing your lesson…")
+                AiOutput(state, task, offline = { InfoBanner("The flashcards and quiz below are made on your phone.") }, busyLabel = "Preparing your lesson…")
                 SectionHeader("Practise")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
                     NexusChip("Flashcards (${cards.size})", mode == 0, { mode = 0 })

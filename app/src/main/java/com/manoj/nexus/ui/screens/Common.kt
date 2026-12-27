@@ -97,11 +97,7 @@ fun AiOutput(state: AppState, task: AiTask, offline: (@Composable () -> Unit)? =
                 SelectionContainer { RichText(r.text) }
             }
             AiResult.NotConfigured -> {
-                if (offline != null) offline() else InfoBanner(
-                    if (state.settings.aiConfigured) "AI is paused because sending page text is turned off." else "AI isn't connected yet. Add your Anthropic API key to turn it on.",
-                    actionLabel = "Connect AI",
-                    onAction = { state.open(Screen.Settings) },
-                )
+                if (offline != null) offline() else InfoBanner("This part needs an AI service, and none is connected.")
             }
             is AiResult.Refused -> InfoBanner(r.reason, icon = Icons.Filled.ErrorOutline)
             is AiResult.Failure -> FailureView(state, r)

@@ -110,8 +110,8 @@ private data class Turn(val question: String, val answer: AiResult?, val sources
  * Nexus Search, the new way to search.
  *
  * You ask; Nexus answers first, shows the sites it used, and lets you refine with lenses or a follow-up
- * question, like a conversation. Classic results are always one tap away. Without an AI key the same page
- * shows what it can work out on the phone: what kind of search it is, ways to refine it, and matches from
+ * question, like a conversation. Classic results are always one tap away. Without a connected AI, searches skip
+ * this page and go to the web. If it is opened anyway it shows what it can work out on the phone: what kind of search it is, ways to refine it, and matches from
  * your own history and memory.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -289,10 +289,7 @@ private fun TurnCard(state: AppState, t: Turn, followUp: Boolean) {
                     val report = remember(t) { com.manoj.nexus.ai.ConfidenceMeter.assess(t.question, a.text, t.sources.map { it.url }, t.sources.map { it.title }, java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) }
                     ConfidenceCard(report, compact = true)
                 }
-                AiResult.NotConfigured -> InfoBanner(
-                    if (state.settings.aiConfigured) "Answers are paused because sending page text is off." else "Answers need your Anthropic API key. Until then, here's what I can work out on your phone.",
-                    actionLabel = "Connect AI", onAction = { state.open(Screen.Settings) },
-                )
+                AiResult.NotConfigured -> InfoBanner("Answers are off. Use the web results below.")
                 null -> {}
                 else -> AiOutputStatic(state, a)
             }

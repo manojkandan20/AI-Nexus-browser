@@ -158,11 +158,11 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
                     Spacer(Modifier.height(Nexus.spacing.sm))
                     AiOutput(state, task, offline = {
                         if (view == ReaderView.Translate) Column {
-                            InfoBanner("Translation needs an AI key. You can also open the page in a translation site.")
+                            InfoBanner("Open this page in a translation site.")
                             NexusSecondaryButton("Open translated page", {
                                 state.go("https://translate.google.com/translate?sl=auto&tl=${langCode(language)}&u=" + java.net.URLEncoder.encode(page.url, "UTF-8"), newTab = true)
                             })
-                        } else InfoBanner("Showing the on-device version below. Add an AI key in Settings for a fuller rewrite.")
+                        } else InfoBanner("Made on your phone.")
                     }, busyLabel = "Transforming the page…")
                     Spacer(Modifier.height(Nexus.spacing.md))
                 }

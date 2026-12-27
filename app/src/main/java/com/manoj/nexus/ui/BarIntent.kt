@@ -1,23 +1,18 @@
 package com.manoj.nexus.ui
 
-import com.manoj.nexus.ai.IntentEngine
-import com.manoj.nexus.ui.screens.createGoal
+/** What the bar can do with the words you typed. */
+enum class BarIntent { Site, Web, Task, Answer }
 
-/** What the one bar can do with the words you typed. Nexus suggests one; the person can pick another. */
-enum class BarIntent { Site, Task, Answer, Web, Research, Goal }
+/** What Enter does: an address opens the site, anything else searches the web. Always the same, no set-up needed. */
+fun pickIntent(text: String): BarIntent = if (isQuery(text)) BarIntent.Web else BarIntent.Site
 
-/** The choice Enter uses. Pure, so it can be unit tested. */
-fun pickIntent(text: String, answerFirst: Boolean): BarIntent = when {
-    IntentEngine.looksLikeGoal(text) -> BarIntent.Task
-    !isQuery(text) -> BarIntent.Site
-    answerFirst -> BarIntent.Answer
-    else -> BarIntent.Web
+/** The choices shown while typing. Enter's choice is always first. Answers show only when an AI is connected. */
+fun barChoices(text: String, aiOn: Boolean): List<BarIntent> = buildList {
+    if (!isQuery(text)) { add(BarIntent.Site); add(BarIntent.Web); return@buildList }
+    add(BarIntent.Web)
+    add(BarIntent.Task)
+    if (aiOn) add(BarIntent.Answer)
 }
-
-/** The main choices, always in the same order so they are easy to learn. */
-fun barChoices(text: String): List<BarIntent> =
-    if (isQuery(text)) listOf(BarIntent.Task, BarIntent.Answer, BarIntent.Web)
-    else listOf(BarIntent.Site, BarIntent.Web)
 
 /** Does what the person picked. */
 fun runIntent(state: AppState, intent: BarIntent, text: String) {
@@ -25,18 +20,16 @@ fun runIntent(state: AppState, intent: BarIntent, text: String) {
     if (t.isEmpty()) return
     when (intent) {
         BarIntent.Site -> state.go(t)
+        BarIntent.Web -> state.go(state.browser.searchUrl(t))
         BarIntent.Task -> state.open(Screen.Agent(t))
         BarIntent.Answer -> state.open(Screen.Search(t))
-        BarIntent.Web -> state.go(state.browser.searchUrl(t))
-        BarIntent.Research -> state.open(Screen.Investigator(t))
-        BarIntent.Goal -> state.open(Screen.GoalDetail(createGoal(state, t)))
     }
 }
 
 /** Enter, the send button and voice all come through here. */
-fun submit(state: AppState, text: String) = runIntent(state, pickIntent(text.trim(), state.settings.answerFirst), text)
+fun submit(state: AppState, text: String) = runIntent(state, pickIntent(text), text)
 
-/** True when the text is a search or a request, not an address. */
+/** True when the text is a search, not an address. */
 fun isQuery(t: String): Boolean {
     val s = t.trim()
     if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("about:")) return false

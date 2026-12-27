@@ -59,8 +59,6 @@ class SettingsStore(context: Context) {
     var priceWatch by boolPref("price_watch", true)
     var onboarded by boolPref("onboarded", false)
     var mascotEnabled by boolPref("mascot", true)
-    /** Nexus Search: questions open an answer page with sources instead of a list of links. */
-    var answerFirst by boolPref("answer_first", true)
     var haptics by boolPref("haptics", true)
 
     var aiModel by stringPref("ai_model", DEFAULT_MODEL)

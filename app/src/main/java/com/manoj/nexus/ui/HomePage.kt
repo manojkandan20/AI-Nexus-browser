@@ -47,7 +47,6 @@ import com.manoj.nexus.ai.PriceExtractor
 import com.manoj.nexus.ai.hostOf
 import com.manoj.nexus.designsystem.Mood
 import com.manoj.nexus.designsystem.Nexus
-import com.manoj.nexus.designsystem.NexusTextButton
 import com.manoj.nexus.designsystem.readingWidth
 import com.manoj.nexus.ui.screens.timeAgo
 
@@ -97,17 +96,8 @@ fun HomePage(state: AppState) {
                 )
                 stops.forEachIndexed { i, stop -> TrailRow(stop, first = i == 0) }
             }
-            if (!state.aiOn) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Nexus is using only this phone. Add a key for full AI.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                NexusTextButton("Add key", { state.open(Screen.Settings) })
-            }
             if (s.mascotEnabled) {
-                Box(Modifier.weight(1f).heightIn(min = Nexus.spacing.xl).width(Nexus.sizes.trailNode).then(if (focus || !state.aiOn) Modifier else Modifier.trailDots()))
+                Box(Modifier.weight(1f).heightIn(min = Nexus.spacing.xl).width(Nexus.sizes.trailNode).then(if (focus) Modifier else Modifier.trailDots()))
                 Ant(width = 76.dp)
             } else Spacer(Modifier.height(Nexus.spacing.xl))
         }
@@ -164,13 +154,13 @@ private fun unfinishedStops(state: AppState): List<TrailStop> {
 
 private fun pages(n: Int) = if (n == 1) "1 page" else "$n pages"
 
-/** First visit: three real things to try, each doing something different. */
+/** First visit: one search and two plans to try. All of them work straight away. */
 private fun firstStops(state: AppState): List<TrailStop> {
-    fun stop(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, line: String) = TrailStop(icon, text, line) { submit(state, text) }
+    fun stop(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, line: String, intent: BarIntent) = TrailStop(icon, text, line) { runIntent(state, intent, text) }
     return listOf(
-        stop(Icons.Filled.Route, "Plan a three-day family trip under ₹20,000", "Nexus makes a plan and you check it"),
-        stop(Icons.Filled.Search, "How does UPI work?", "A question gets an answer"),
-        stop(Icons.Filled.School, "Learn the basics of AI agents", "Nexus finds a path to follow"),
+        stop(Icons.Filled.Search, "How does UPI work?", "Search the web", BarIntent.Web),
+        stop(Icons.Filled.Route, "Plan a three-day family trip under ₹20,000", "Nexus makes a plan and you check it", BarIntent.Task),
+        stop(Icons.Filled.School, "Learn the basics of AI agents", "Nexus lists what to learn first", BarIntent.Task),
     )
 }
 

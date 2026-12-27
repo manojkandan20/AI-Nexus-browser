@@ -18,13 +18,13 @@ Home                                      On a page
 │ ⋮                            │          │ Next steps, or the ant's lane│
 │ 🐜                           │          ├──────────────────────────────┤
 ├──────────────────────────────┤          │ ←  [🔒 site.com]  🐜  ▢3  ☰  │
-│ [Ask, search or give a task]🎤│          └──────────────────────────────┘
+│ [Search or type a site]    🎤│          └──────────────────────────────┘
 │ Tasks   Library   Tabs   More│          Back · Site · Nexus · Tabs · More
 └──────────────────────────────┘
 ```
 
-- **One bar.** Typing always happens at the bottom, above the keyboard. Nexus marks the choice that fits (hand it over, answer, web or open the site)
-  and Enter follows it. The others are one tap away, plus *Research it in depth* and *Make it a goal*. Rules: `ui/BarIntent.kt`.
+- **One bar.** Typing always happens at the bottom, above the keyboard. Enter opens an address or searches the web, always, with nothing to set up.
+  *Plan it with Nexus* is one tap away. *Get an answer* shows only if the person has connected their own AI. Rules: `ui/BarIntent.kt`.
 - **Tasks.** What Nexus is doing, what it watches, saved routines.
 - **Library.** Goals, workspaces, bookmarks, history, learning, what Nexus knows, and All modules.
 - **More.** This page, then Home, Tasks, Library, All modules, mode and mood, Settings.

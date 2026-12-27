@@ -10,7 +10,7 @@ using simpler on-device tools, and the app says which one you're getting. Nothin
 
 ## What's new in 0.6: one bar
 
-- **One bar, at the bottom.** Ask, search, open a site or give a task in the same place. Nexus marks what fits and you can change it.
+- **One bar, at the bottom.** Type and press Enter: an address opens, anything else searches the web. Nothing to set up. Tap *Plan it with Nexus* to hand it over.
 - **A calmer Home.** One question, your four sites and a trail of what you left unfinished. Tasks, Library, Tabs and More are always named.
 - **Colour with one meaning.** Indigo is you, amber is Nexus. The glass theme is now optional.
 - **Easier to read.** Atkinson Hyperlegible Next, larger main buttons, and a layout that holds at 200% text.

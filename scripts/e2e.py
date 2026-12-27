@@ -111,7 +111,7 @@ def type_in_bar(text):
         tap("Address and search", wait=1)
         key("KEYCODE_DEL")  # The address is selected, so one delete clears it.
     else:
-        tap("Ask, search or give a task", wait=1)
+        tap("Search or type a site", wait=1)
     type_text(text)
 
 def modules():
@@ -140,30 +140,27 @@ tap("Library", exact=True, wait=2)
 shot("library", "What Nexus knows")
 back()
 
-# 3. One bar: a question, with the suggestion Enter follows
+# 3. Typing searches the web, with no set-up
 start()
 type_in_bar("how does upi work")
-shot("bar-question", "Get an answer")
-shot("bar-other-choices", "Search the web")
-key("KEYCODE_ENTER"); time.sleep(3)
-shot("nexus-search", "Refine")
-tap("Compare", exact=True, wait=2, required=False)
-adb("shell", "input", "swipe", "540", "1800", "540", "700", "300")
-time.sleep(1)
-shot("search-lens-compare", "Classic results")
-back()
+shot("bar-choices", "Search the web")
+key("KEYCODE_ENTER"); time.sleep(7)
+shot("web-search", "Address and search")
 
-# 4. One bar: hand a task to Nexus
+# 4. Plan it with Nexus
 start()
 type_in_bar("plan a family trip to Coorg")
-key("KEYCODE_ENTER"); time.sleep(3)
+tap("Plan it with Nexus", wait=3)
 shot("agent-from-bar", "Task agent")
 back()
 
-# 4a. Make it a goal
+# 4a. A goal, from the Library
 start()
-type_in_bar("start a vegetarian restaurant in Chennai")
-tap_scroll("Make it a goal", wait=3)
+tap("Library", exact=True, wait=2)
+tap("Goals", exact=True, wait=2)
+tap("I want to", wait=1)
+type_text("start a vegetarian restaurant in Chennai")
+tap("Create goal workspace", exact=True, wait=3)
 shot("goal-overview", "Next step")
 tap("Checklist", exact=True, wait=1.5)
 shot("goal-checklist", "Add a step")
@@ -172,13 +169,6 @@ shot("goal-budget", "Total")
 tap("Overview", exact=True, wait=1.5)
 tap("Plan with the agent", wait=3)
 shot("agent-plan", "Task agent")
-back()
-
-# 4b. Research in depth
-start()
-type_in_bar("best ai browser innovations")
-tap_scroll("Research it in depth", wait=3)
-shot("investigator", "Research plan")
 back()
 
 # 4c. The goal is now on the trail
@@ -203,7 +193,7 @@ back(2)
 tap("More", exact=True, wait=2)
 shot("more", "Everywhere")
 tap_scroll("Settings", exact=True, wait=2)
-shot("settings", "AI provider")
+shot("settings", "Connect your own AI")
 tap("Appearance", wait=2)
 shot("settings-appearance", "Glass theme")
 back(2)
@@ -271,7 +261,7 @@ adb("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(1
 shot("what-if-outcomes", "Outcomes")
 
 # 9c. API key path on a real device: a wrong key must give a clear reason with the HTTP status.
-start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap_scroll("Connect your own AI", wait=2)
 tap_scroll("Anthropic API key", wait=1, required=False) or tap_scroll("API key", wait=1)
 type_text("sk-ant-api03-e2e-invalid-key-0000000000000")
 tap_scroll("Save and turn on AI", exact=True, wait=12)
@@ -282,11 +272,11 @@ shot("api-key-details", "HTTP 401")
 # 9d. The ant walks its lane above the bar while Nexus works (AI is "on" with the test key, so research starts)
 start()
 type_in_bar("ant colonies")
-tap_scroll("Research it in depth", wait=0.1)
+tap("Get an answer", wait=0.1)
 shot("ant-on-its-lane")
 time.sleep(6)
 # Remove the test key again
-start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap_scroll("Connect your own AI", wait=2)
 tap_scroll("Remove key", exact=True, wait=1, required=False)
 
 # 9. Dark theme

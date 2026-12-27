@@ -80,7 +80,7 @@ fun ModulesScreen(state: AppState) {
             item { Text("Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             MODULE_GROUPS.forEach { g ->
                 item { SectionHeader(g.title) }
-                items(g.modules, key = { g.title + it.title }) { m -> NexusListRow(m.title, supporting = m.line, icon = m.icon, onClick = { state.open(m.screen) }) }
+                items(g.modules.filter { state.aiOn || it.title != "Nexus Search" }, key = { g.title + it.title }) { m -> NexusListRow(m.title, supporting = m.line, icon = m.icon, onClick = { state.open(m.screen) }) }
             }
             item { Spacer(Modifier.height(Nexus.spacing.xxl)) }
         }

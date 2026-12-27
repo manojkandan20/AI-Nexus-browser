@@ -92,7 +92,7 @@ fun SettingsScreen(state: AppState) {
                 }
                 SettingsSection.Ai -> {
                     Text(
-                        "AI features use Claude by Anthropic with your own API key. Without a key, every feature still works with simpler on-device tools.",
+                        "You don't need this. If you have your own Anthropic account, connecting it adds written answers and research.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(Nexus.spacing.sm))
@@ -179,7 +179,6 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.Privacy -> {
-                    ToggleRow("Answer first when I search", s.answerFirst, { s.answerFirst = it }, supporting = "Questions open Nexus Search with an answer and its sources. Turn off to go straight to the search engine.")
                     ToggleRow("Learn from my browsing", s.learnFromBrowsing, { s.learnFromBrowsing = it }, supporting = "Builds your interest profile on this phone. You can see and delete it in My memory.")
                     ToggleRow("Suggest next steps", s.predictiveNavigation, { s.predictiveNavigation = it }, supporting = "Predictive navigation chips under the page.")
                     ToggleRow("Suggestions on the home page", s.ambientSuggestions, { s.ambientSuggestions = it }, supporting = "Price drops, open workspaces and your last tabs")
@@ -222,7 +221,7 @@ fun OnboardingDialog(state: AppState) {
                 ToggleRow("High contrast", s.highContrast, { s.highContrast = it })
                 ToggleRow("Reduce motion", s.reduceMotionOverride, { s.reduceMotionOverride = it })
                 Spacer(Modifier.height(Nexus.spacing.sm))
-                InfoBanner("AI features work on your phone right away. For full AI, add your own Anthropic key later in Settings.")
+                InfoBanner("Search and browse straight away. There is nothing to set up.")
             }
         },
         confirmButton = { NexusPrimaryButton("Get started", { s.onboarded = true }) },
@@ -232,18 +231,18 @@ fun OnboardingDialog(state: AppState) {
 
 /** Settings information architecture: six categories, each on its own page. */
 enum class SettingsSection(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Ai("AI provider", Icons.Filled.AutoAwesome),
     Appearance("Appearance", Icons.Filled.Palette),
     Accessibility("Accessibility", Icons.Filled.Accessibility),
     Browsing("Browsing", Icons.Filled.Language),
     Privacy("Privacy and data", Icons.Filled.Shield),
+    Ai("Connect your own AI (optional)", Icons.Filled.AutoAwesome),
     About("About", Icons.Filled.Info),
 }
 
 private fun summary(state: AppState, sec: SettingsSection): String {
     val s = state.settings
     return when (sec) {
-        SettingsSection.Ai -> if (state.aiOn) "Claude · ${s.aiModel}" else if (s.aiConfigured) "Key saved · sending page text is off" else "On-device only · add a key"
+        SettingsSection.Ai -> if (state.aiOn) "Claude · ${s.aiModel}" else if (s.aiConfigured) "Key saved · sending page text is off" else "Not connected. Nexus works without it."
         SettingsSection.Appearance -> s.theme.label + (if (s.glassTheme) " · glass" else " · solid") + if (s.dynamicColor) " · wallpaper colours" else ""
         SettingsSection.Accessibility -> listOfNotNull(
             "High contrast".takeIf { s.highContrast }, "Reduced motion".takeIf { s.reduceMotionOverride },
@@ -251,7 +250,7 @@ private fun summary(state: AppState, sec: SettingsSection): String {
         ).joinToString(" · ")
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.5"
+        SettingsSection.About -> "Version 0.6"
     }
 }
 
