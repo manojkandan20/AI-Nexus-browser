@@ -327,7 +327,7 @@ private fun SourceChip(n: Int, src: Source, onClick: () -> Unit) {
 private fun LocalInsights(state: AppState, query: String, onRefine: (String) -> Unit) {
     val words = remember(query) { TextTools.words(query).filter { it.length > 2 } }
     val topic = remember(query) { Predictor.topicOf(query, "", query) }
-    val refinements = remember(query) { Predictor.suggest(query, "", query, TextTools.keywords(query, query, 4), emptyList()).mapNotNull { it.query }.distinct().take(6) }
+    val refinements = remember(query) { refinementsFor(query) }
     val fromHistory = remember(query, state.store.history.size) {
         state.store.history.filter { h -> words.any { h.title.contains(it, true) } }.distinctBy { it.url }.take(4)
     }
@@ -348,5 +348,25 @@ private fun LocalInsights(state: AppState, query: String, onRefine: (String) -> 
     if (fromMemory.isNotEmpty()) {
         SectionHeader("From your memory")
         fromMemory.forEach { m -> NexusListRow(m.text, supporting = m.kind.label, icon = Icons.Filled.Psychology, onClick = m.sourceUrl?.let { u -> { state.go(u, newTab = true) } }) }
+    }
+}
+
+/** Ways to take a search further, worded from the query itself, so they read as natural follow-ups. */
+fun refinementsFor(query: String): List<String> {
+    val q = query.trim().trimEnd('?', '.', '!')
+    if (q.isBlank()) return emptyList()
+    val lower = q.lowercase()
+    val question = Regex("^(how|what|why|when|where|who|which|is|are|can|does|do|should)\\b").containsMatchIn(lower)
+    val shopping = Regex("\\b(best|buy|price|cheap|budget|under|vs|review|deal)\\b").containsMatchIn(lower)
+    val place = Regex("\\b(trip|travel|visit|hotel|near|restaurant|places)\\b").containsMatchIn(lower)
+    return when {
+        shopping -> listOf("$q reviews", "$q under ₹30,000", "$q pros and cons", "Is it worth waiting for a sale on $q?", "$q problems to watch for")
+        place -> listOf("$q itinerary", "$q on a budget", "Best time for $q", "$q with family", "$q hidden gems")
+        question -> {
+            val subject = lower.replace(Regex("^(how|what|why|when|where|who|which|is|are|can|does|do|should)( (does|do|is|are|can|to|the|a))*\\s+"), "")
+                .replace(Regex("\\s+(work|works|mean|means)$"), "").trim().ifBlank { q }
+            listOf("$q, explained simply", "$q step by step", "$q with a real example", "Common myths about $subject", "Latest on $subject")
+        }
+        else -> listOf("What is $q?", "$q for beginners", "$q pros and cons", "$q vs alternatives", "Latest news on $q")
     }
 }

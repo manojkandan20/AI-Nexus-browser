@@ -88,6 +88,9 @@ def start():
     adb("shell", "am", "force-stop", PKG)
     adb("shell", "am", "start", "-W", "-n", ACT)
     time.sleep(4)
+    # Close the keyboard if a text field took focus, so the whole home page is visible.
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False):
+        key("KEYCODE_BACK")
 
 adb("logcat", "-c")
 adb("shell", "pm", "clear", PKG)
