@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +57,9 @@ fun TasksScreen(state: AppState) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) else AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
+            }
+            if (state.researchText.isNotBlank()) item {
+                NexusListRow("Latest research", supporting = state.researchGoal.ifBlank { "What Nexus found last" }, icon = Icons.Filled.TravelExplore, onClick = { state.open(Screen.Research) })
             }
             item { SectionHeader("Watching") }
             item {

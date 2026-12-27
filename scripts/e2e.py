@@ -213,6 +213,8 @@ shot("tabs")
 back()
 
 # 8. Reader view and accessibility
+type_in_bar("example.com")
+key("KEYCODE_ENTER"); time.sleep(6)
 tap("Nexus AI", wait=2)
 tap("Reader", wait=3, required=False)
 shot("reader")
