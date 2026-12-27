@@ -1,5 +1,5 @@
 <resources>
-    <color name="nexus_surface">#FBF8FF</color>
-    <color name="nexus_primary">#4A3AD9</color>
+    <color name="nexus_surface">#EEF0FA</color>
+    <color name="nexus_primary">#4030C8</color>
     <color name="ic_launcher_background">#1B1446</color>
 </resources>

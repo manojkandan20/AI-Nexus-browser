@@ -236,7 +236,7 @@ fun SearchScreen(state: AppState, initialQuery: String) {
                 Spacer(Modifier.height(Nexus.spacing.xxl))
             }
         }
-        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled && state.settings.reduceMotionOverride)
+        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
     }
 }
 
@@ -251,7 +251,7 @@ private fun ThinkingCard(lens: SearchLens) {
             .semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "Nexus is searching" },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.CircularProgressIndicator(Modifier.size(Nexus.sizes.icon), color = Nexus.extra.aiAccent)
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(Nexus.sizes.icon), color = Nexus.extra.aiText)
             Spacer(Modifier.width(Nexus.spacing.md))
             Text("Searching the web with the ${lens.label.lowercase()} lens…", style = MaterialTheme.typography.bodyLarge)
         }

@@ -105,6 +105,21 @@ def start():
     if "mInputShown=true" in adb("shell", "dumpsys", "input_method", check=False):
         key("KEYCODE_BACK")
 
+def type_in_bar(text):
+    """Opens the one bar (Home or a page) and types."""
+    if find("Address and search"):
+        tap("Address and search", wait=1)
+        key("KEYCODE_DEL")  # The address is selected, so one delete clears it.
+    else:
+        tap("Ask, search or give a task", wait=1)
+    type_text(text)
+
+def modules():
+    """All modules lives in the Library."""
+    start()
+    tap("Library", exact=True, wait=2)
+    return tap_scroll("All modules", exact=True, wait=2)
+
 adb("logcat", "-c")
 adb("shell", "pm", "clear", PKG)
 adb("shell", "settings", "put", "global", "window_animation_scale", "0")
@@ -115,19 +130,22 @@ start()
 # 1. First run
 shot("welcome", "Welcome to AI Nexus")
 tap("Get started", wait=2)
-shot("home", "What would you like to achieve today")
+shot("home", "What do you want to get done")
 
-# 2. The ant and today's discovery
-tap("Nexus the ant says", wait=1)
-shot("ant-tip")
-tap_scroll("Reveal", exact=True, wait=1, required=False)
-shot("discovery-revealed", "Explore it with Nexus")
+# 2. The four places under the bar
+tap("Tasks", exact=True, wait=2)
+shot("tasks", "Watching")
+back()
+tap("Library", exact=True, wait=2)
+shot("library", "What Nexus knows")
+back()
 
-# 3. New way to search: ask from the home page
+# 3. One bar: a question, with the suggestion Enter follows
 start()
-tap("Ask anything", wait=1)
-type_text("how does upi work")
-tap("Ask Nexus Search", exact=True, wait=3)
+type_in_bar("how does upi work")
+shot("bar-question", "Get an answer")
+shot("bar-other-choices", "Search the web")
+key("KEYCODE_ENTER"); time.sleep(3)
 shot("nexus-search", "Refine")
 tap("Compare", exact=True, wait=2, required=False)
 adb("shell", "input", "swipe", "540", "1800", "540", "700", "300")
@@ -135,12 +153,17 @@ time.sleep(1)
 shot("search-lens-compare", "Classic results")
 back()
 
-# 4. Start a project: the Intent Navigator builds a goal workspace
+# 4. One bar: hand a task to Nexus
 start()
-tap("Project", exact=True, wait=1)
-tap("A goal, like", wait=1)
-type_text("start a vegetarian restaurant in Chennai")
-tap("Create the project", exact=True, wait=3)
+type_in_bar("plan a family trip to Coorg")
+key("KEYCODE_ENTER"); time.sleep(3)
+shot("agent-from-bar", "Task agent")
+back()
+
+# 4a. Make it a goal
+start()
+type_in_bar("start a vegetarian restaurant in Chennai")
+tap_scroll("Make it a goal", wait=3)
 shot("goal-overview", "Next step")
 tap("Checklist", exact=True, wait=1.5)
 shot("goal-checklist", "Add a step")
@@ -151,28 +174,20 @@ tap("Plan with the agent", wait=3)
 shot("agent-plan", "Task agent")
 back()
 
-# 4b. Research from the home box
+# 4b. Research in depth
 start()
-tap("Research", exact=True, wait=1)
-tap("Investigate a topic", wait=1)
-type_text("best ai browser innovations")
-tap("Start the investigation", exact=True, wait=3)
+type_in_bar("best ai browser innovations")
+tap_scroll("Research it in depth", wait=3)
 shot("investigator", "Research plan")
 back()
 
-# 3b. Search from the address bar goes to Nexus Search too
+# 4c. The goal is now on the trail
 start()
-tap("Address and search", wait=1)
-type_text("best budget laptop")
-key("KEYCODE_ENTER")
-time.sleep(3)
-shot("address-bar-search", "Refine")
-back()
+shot("home-trail", "Pick up your trail")
 
 # 5. Address bar: a real page
 start()
-tap("Address and search", wait=1)
-type_text("example.com")
+type_in_bar("example.com")
 key("KEYCODE_ENTER")
 time.sleep(6)
 shot("web-page", "example.com")
@@ -185,8 +200,8 @@ shot("summary")
 back(2)
 
 # 7. Menu, tabs, settings
-tap("Menu", exact=True, wait=2)
-shot("menu", "Achieve")
+tap("More", exact=True, wait=2)
+shot("more", "Everywhere")
 tap_scroll("Settings", exact=True, wait=2)
 shot("settings", "AI provider")
 tap("Appearance", wait=2)
@@ -214,15 +229,14 @@ MODULES = [
     ("Adaptive page", "Nothing to transform yet"),
 ]
 for title, expect in MODULES:
-    start()
-    if not tap_scroll("All modules", exact=True, wait=2):
+    if not modules():
         continue
     if tap_scroll(title, exact=True, wait=2.5):
         shot("module-" + title.lower().replace(" ", "-"), expect)
 
 # 9b. Deeper checks of new modules
 # Skill: run the starter skill to its first checkpoint (reads pages in the background)
-start(); tap_scroll("All modules", exact=True); tap_scroll("Skills", exact=True)
+modules(); tap_scroll("Skills", exact=True)
 tap("Find UX jobs", wait=2)
 tap_scroll("Fill {input} with", wait=1)
 type_text("senior")
@@ -230,7 +244,7 @@ tap_scroll("Run skill", exact=True, wait=12)
 shot("skill-run", "Searched")
 
 # Room: create a room, add an option and vote on it
-start(); tap_scroll("All modules", exact=True); tap_scroll("Collaboration room", exact=True)
+modules(); tap_scroll("Collaboration room", exact=True)
 tap("New room", wait=1); type_text("Competitor review"); tap("Create room", exact=True, wait=2)
 tap_scroll("Add an option", wait=1); type_text("Option A"); tap("Add option", exact=True, wait=1.5)
 tap("Vote for Option A", exact=True, wait=1.5, required=False)
@@ -238,7 +252,7 @@ shot("room-vote", "Record decision")
 
 # Form navigator on a real form, and a page watch
 start()
-tap("Address and search", wait=1); type_text("https://httpbin.org/forms/post"); key("KEYCODE_ENTER"); time.sleep(7)
+type_in_bar("https://httpbin.org/forms/post"); key("KEYCODE_ENTER"); time.sleep(7)
 tap("Nexus AI", wait=2)
 tap_scroll("Help me fill this form", wait=4)
 shot("form-guide", "fields in")
@@ -250,12 +264,12 @@ shot("watch-added", "Watching")
 back()
 
 # What-if lab outcomes
-start(); tap_scroll("All modules", exact=True); tap_scroll("Decision lab", exact=True)
+modules(); tap_scroll("Decision lab", exact=True)
 adb("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(1)
 shot("what-if-outcomes", "Outcomes")
 
 # 9c. API key path on a real device: a wrong key must give a clear reason with the HTTP status.
-start(); tap("Menu", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
 tap_scroll("Anthropic API key", wait=1, required=False) or tap_scroll("API key", wait=1)
 type_text("sk-ant-api03-e2e-invalid-key-0000000000000")
 tap_scroll("Save and turn on AI", exact=True, wait=12)
@@ -263,28 +277,26 @@ tap_scroll("Show details", exact=True, wait=1, required=False)
 shot("api-key-wrong", "didn't accept this API key")
 shot("api-key-details", "HTTP 401")
 
-# 9d. The ant runs around the screen while Nexus works (AI is "on" with the test key, so research starts)
+# 9d. The ant walks its lane above the bar while Nexus works (AI is "on" with the test key, so research starts)
 start()
-tap("Research", exact=True, wait=1)
-tap("Investigate a topic", wait=1)
-type_text("ant colonies")
-tap("Start the investigation", exact=True, wait=0.1)
-shot("ant-roaming-1"); shot("ant-roaming-2")
+type_in_bar("ant colonies")
+tap_scroll("Research it in depth", wait=0.1)
+shot("ant-on-its-lane")
 time.sleep(6)
 # Remove the test key again
-start(); tap("Menu", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
+start(); tap("More", exact=True, wait=2); tap_scroll("Settings", exact=True, wait=2); tap("AI provider", wait=2)
 tap_scroll("Remove key", exact=True, wait=1, required=False)
 
 # 9. Dark theme
 adb("shell", "cmd", "uimode", "night", "yes")
 start()
-shot("home-dark", "What would you like to achieve today")
+shot("home-dark", "What do you want to get done")
 adb("shell", "cmd", "uimode", "night", "no")
 
 # 10. Large text (accessibility)
-adb("shell", "settings", "put", "system", "font_scale", "1.3")
+adb("shell", "settings", "put", "system", "font_scale", "2.0")
 start()
-shot("home-large-text")
+shot("home-large-text", "Library")
 adb("shell", "settings", "put", "system", "font_scale", "1.0")
 
 crash = adb("logcat", "-d", "-b", "crash", check=False)

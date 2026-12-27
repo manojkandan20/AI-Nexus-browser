@@ -30,8 +30,8 @@ import com.manoj.nexus.ui.AppState
 import com.manoj.nexus.ui.Screen
 
 /* -------------------------------------------------------------------------------------------------
- * Information architecture of the AI Life Workspace. One source of truth, used by the home page,
- * the menu and the All modules hub, so a module is always found under the same name and group.
+ * Information architecture of the AI Life Workspace. One source of truth, used by the
+ * All modules hub, so a module is always found under the same name and group.
  * ----------------------------------------------------------------------------------------------- */
 
 data class Module(val title: String, val line: String, val icon: ImageVector, val screen: Screen)
@@ -71,12 +71,6 @@ val MODULE_GROUPS = listOf(
         Module("Adaptive page", "Reshape the page for your goal", Icons.Filled.AutoFixHigh, Screen.Reader()),
     )),
 )
-
-/** The eight flagship modules on the home page, in the order of the product vision. */
-val FLAGSHIP: List<Module> by lazy {
-    val all = MODULE_GROUPS.flatMap { it.modules }.associateBy { it.title }
-    listOf("Goal manager", "Research investigator", "Knowledge universe", "Decision lab", "Opportunity radar", "Digital twin", "Collaboration room", "Time machine").mapNotNull { all[it] }
-}
 
 @Composable
 fun ModulesScreen(state: AppState) {

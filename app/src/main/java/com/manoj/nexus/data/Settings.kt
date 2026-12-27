@@ -37,7 +37,7 @@ class SettingsStore(context: Context) {
 
     var highContrast by boolPref("high_contrast", false)
     /** Frosted-glass panels over a soft colour backdrop. Off means solid surfaces. */
-    var glassTheme by boolPref("glass", true)
+    var glassTheme by boolPref("glass", false)
     /** null means "follow the system animation setting". */
     var reduceMotionOverride by boolPref("reduce_motion", false)
     var dynamicColor by boolPref("dynamic_color", false)

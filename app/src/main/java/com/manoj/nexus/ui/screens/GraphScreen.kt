@@ -59,7 +59,7 @@ fun GraphScreen(state: AppState) {
     val task = rememberAiTask()
     val measurer = rememberTextMeasurer()
     val primary = MaterialTheme.colorScheme.primary
-    val selColor = Nexus.extra.aiAccent
+    val selColor = Nexus.extra.aiText
     val line = MaterialTheme.colorScheme.outline
     val label = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
 

@@ -3,7 +3,34 @@
 AI Nexus is organised around three questions: **where am I** (the page), **what can Nexus do for me** (AI), and **what have I kept** (library).
 Each place in the app answers one of them, and every tool lives in exactly one place.
 
-## Primary navigation
+## 0.6: one bar, four places
+
+This section is current. The sections below it describe 0.5 and stay until those screens are redesigned.
+
+```
+Home                                      On a page
+┌──────────────────────────────┐          ┌──────────────────────────────┐
+│ What do you want to get done?│          │                              │
+│ [M] [N] [T] [W]   your sites │          │           Web page           │
+│ ● Unfinished goal            │          │                              │
+│ ⋮                            │          │                              │
+│ ● Page that changed          │          ├──────────────────────────────┤
+│ ⋮                            │          │ Next steps, or the ant's lane│
+│ 🐜                           │          ├──────────────────────────────┤
+├──────────────────────────────┤          │ ←  [🔒 site.com]  🐜  ▢3  ☰  │
+│ [Ask, search or give a task]🎤│          └──────────────────────────────┘
+│ Tasks   Library   Tabs   More│          Back · Site · Nexus · Tabs · More
+└──────────────────────────────┘
+```
+
+- **One bar.** Typing always happens at the bottom, above the keyboard. Nexus marks the choice that fits (hand it over, answer, web or open the site)
+  and Enter follows it. The others are one tap away, plus *Research it in depth* and *Make it a goal*. Rules: `ui/BarIntent.kt`.
+- **Tasks.** What Nexus is doing, what it watches, saved routines.
+- **Library.** Goals, workspaces, bookmarks, history, learning, what Nexus knows, and All modules.
+- **More.** This page, then Home, Tasks, Library, All modules, mode and mood, Settings.
+- **Moved off Home.** Module tiles are in Library, All modules. Mode and mood are in More. The daily discovery card is gone.
+
+## Primary navigation (0.5)
 
 ```
 ┌──────────────────────────────────────────────┐

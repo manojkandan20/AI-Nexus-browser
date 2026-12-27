@@ -14,48 +14,45 @@ import androidx.compose.ui.unit.dp
  * (see docs/DESIGN_SYSTEM.md for the measured ratios).
  */
 object NexusPalette {
+    // Colour says who is acting: indigo is the person, amber is Nexus.
     // Light
-    val Indigo40 = Color(0xFF4A3AD9)
-    val Indigo10 = Color(0xFF150067)
-    val Indigo90 = Color(0xFFE4DFFF)
-    val Slate40 = Color(0xFF5D5C72)
-    val Slate10 = Color(0xFF1A1A2C)
-    val Slate90 = Color(0xFFE2E0F9)
-    val Teal40 = Color(0xFF006B5E)
-    /** Darker teal for AI-mode text drawn straight on the glass backdrop (5.6:1 at worst). */
-    val Teal35 = Color(0xFF00574C)
-    val Teal10 = Color(0xFF00201B)
-    val Teal90 = Color(0xFF9EF2E0)
-    val Red40 = Color(0xFFBA1A1A)
+    val Ground = Color(0xFFEEF0FA)
+    val Ink = Color(0xFF17142E)
+    val InkQuiet = Color(0xFF4B4766)
+    val Outline = Color(0xFF7C7896)
+    val Divider = Color(0xFFD3D4E6)
+    val Indigo = Color(0xFF4030C8)
+    val IndigoSoft = Color(0xFFDEDBFF)
+    /** High-contrast light theme. */
+    val IndigoDeep = Color(0xFF1B0F8A)
+
+    // Nexus. Amber is a fill with ink on top; AmberInk is the same idea for text and thin lines on light surfaces.
+    val Amber = Color(0xFFFFB938)
+    val AmberInk = Color(0xFF7A4B00)
+    val AmberSoft = Color(0xFFFFEBC2)
+    val AmberSoftDark = Color(0xFF4A3714)
+
+    val Red40 = Color(0xFFA8201A)
     val Red10 = Color(0xFF410002)
     val Red90 = Color(0xFFFFDAD6)
-    val Neutral98 = Color(0xFFFBF8FF)
-    val Neutral10 = Color(0xFF1B1B21)
-    val NeutralVariant30 = Color(0xFF47464F)
-    val NeutralVariant50 = Color(0xFF787680)
-    val NeutralVariant80 = Color(0xFFC8C5D0)
 
     // Dark
-    val Indigo80 = Color(0xFFC6BFFF)
-    val Indigo20 = Color(0xFF2A1A9E)
-    val Indigo30 = Color(0xFF3B29C2)
-    val Slate80 = Color(0xFFC6C4DD)
-    val Slate20 = Color(0xFF2F2F42)
-    val Slate30 = Color(0xFF45455A)
-    val Teal80 = Color(0xFF82D5C4)
-    val Teal20 = Color(0xFF00382F)
-    val Teal30 = Color(0xFF005047)
+    val Night = Color(0xFF121026)
+    val NightSurface = Color(0xFF211E40)
+    val Moon = Color(0xFFF1F0FA)
+    val MoonQuiet = Color(0xFFC4C1DB)
+    val NightOutline = Color(0xFF8A86A8)
+    val NightDivider = Color(0xFF3A3660)
+    val IndigoLight = Color(0xFFBDB5FF)
+    val IndigoSoftDark = Color(0xFF3A3468)
     val Red80 = Color(0xFFFFB4AB)
     val Red20 = Color(0xFF690005)
     val Red30 = Color(0xFF93000A)
-    val Neutral6 = Color(0xFF121019)
-    val Neutral90 = Color(0xFFE4E1E9)
-    val NeutralVariant60 = Color(0xFF918F9A)
 
     // Status (text-safe on surface in each theme)
-    val SuccessLight = Color(0xFF1E6B32)
+    val SuccessLight = Color(0xFF14613A)
     val SuccessDark = Color(0xFF8BD89A)
-    val WarningLight = Color(0xFF7A5900)
+    val WarningLight = Color(0xFF7A4B00)
     val WarningDark = Color(0xFFF5BF48)
 }
 
@@ -80,12 +77,15 @@ data class Spacing(
 data class Sizes(
     /** Minimum touch target (WCAG 2.5.8 / Material: 48dp). */
     val touchTarget: Dp = 48.dp,
+    /** Main actions: buttons at the end of a task, the bar on the home page. */
+    val action: Dp = 56.dp,
+    /** Round markers on the trail. */
+    val trailNode: Dp = 40.dp,
     val iconSm: Dp = 18.dp,
     val icon: Dp = 24.dp,
     val iconLg: Dp = 32.dp,
     val avatar: Dp = 40.dp,
     val omniboxHeight: Dp = 52.dp,
-    val bottomBarHeight: Dp = 64.dp,
     val progressHeight: Dp = 3.dp,
     val focusRing: Dp = 3.dp,
 )
@@ -116,8 +116,11 @@ data class Motion(
 data class NexusExtraColors(
     val success: Color,
     val warning: Color,
+    /** Fill for anything Nexus is doing. Always pair with [onAiAccent]; never use it as text on a light surface. */
     val aiAccent: Color,
     val onAiAccent: Color,
+    /** The same meaning for text, icons and thin lines. */
+    val aiText: Color,
 )
 
 val LocalSpacing = staticCompositionLocalOf { Spacing() }
@@ -127,6 +130,6 @@ val LocalMotion = staticCompositionLocalOf { Motion() }
 val LocalExtraColors = staticCompositionLocalOf {
     NexusExtraColors(
         NexusPalette.SuccessLight, NexusPalette.WarningLight,
-        NexusPalette.Teal40, Color.White,
+        NexusPalette.Amber, NexusPalette.Ink, NexusPalette.AmberInk,
     )
 }

@@ -182,7 +182,7 @@ fun SettingsScreen(state: AppState) {
                     ToggleRow("Answer first when I search", s.answerFirst, { s.answerFirst = it }, supporting = "Questions open Nexus Search with an answer and its sources. Turn off to go straight to the search engine.")
                     ToggleRow("Learn from my browsing", s.learnFromBrowsing, { s.learnFromBrowsing = it }, supporting = "Builds your interest profile on this phone. You can see and delete it in My memory.")
                     ToggleRow("Suggest next steps", s.predictiveNavigation, { s.predictiveNavigation = it }, supporting = "Predictive navigation chips under the page.")
-                    ToggleRow("Daily briefing on the home page", s.ambientSuggestions, { s.ambientSuggestions = it })
+                    ToggleRow("Suggestions on the home page", s.ambientSuggestions, { s.ambientSuggestions = it }, supporting = "Price drops, open workspaces and your last tabs")
                     ToggleRow("Save page versions", s.savePageVersions, { s.savePageVersions = it }, supporting = "Keeps the text of pages you visit so Time travel can compare versions.")
                     ToggleRow("Price watch", s.priceWatch, { s.priceWatch = it }, supporting = "Records prices on product pages you visit.")
                     Spacer(Modifier.height(Nexus.spacing.sm))

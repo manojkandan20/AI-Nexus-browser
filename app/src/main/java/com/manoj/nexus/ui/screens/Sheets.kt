@@ -40,7 +40,11 @@ import androidx.compose.material3.RadioButton
 import com.manoj.nexus.designsystem.NexusDivider
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.ContentCopy
@@ -372,6 +376,7 @@ fun MenuSheet(state: AppState) {
 
             if (tab != null && !tab.isHome) {
                 SheetGroup("This page")
+                SheetRow(Icons.Filled.Refresh, "Reload", null) { state.showMenu = false; state.browser.reload() }
                 if (tab.canGoForward) SheetRow(Icons.AutoMirrored.Filled.ArrowForward, "Forward", null) { state.showMenu = false; state.browser.forward() }
                 val marked = store.isBookmarked(tab.url)
                 SheetRow(if (marked) Icons.Filled.Star else Icons.Filled.StarBorder, if (marked) "Remove bookmark" else "Bookmark", null) {
@@ -388,19 +393,15 @@ fun MenuSheet(state: AppState) {
                 }
             }
 
-            // The same groups and names as the All modules hub and the home page (one information architecture).
-            com.manoj.nexus.ui.screens.MODULE_GROUPS.forEach { g ->
-                SheetGroup(g.title)
-                g.modules.forEach { m -> SheetRow(m.icon, m.title, m.line) { state.open(m.screen) } }
-            }
+            SheetRow(Icons.Filled.AccessibilityNew, "Easier to read", "Text size, spacing, contrast and guidance") { state.open(Screen.Access) }
 
-            SheetGroup("Library")
-            SheetRow(Icons.Filled.Timeline, "History and page versions", "Search, sessions and how pages changed") { state.open(Screen.TimeTravel) }
-            SheetRow(Icons.Filled.Bookmarks, "Bookmarks", null, trailing = store.bookmarks.size.takeIf { it > 0 }?.toString()) { state.open(Screen.Bookmarks) }
-            SheetRow(Icons.Filled.Folder, "Workspaces", "Research saved by topic", trailing = store.workspaces.count { !it.done }.takeIf { it > 0 }?.toString()) { state.open(Screen.Workspaces) }
-            SheetRow(Icons.Filled.ShoppingCart, "Price watch", "Prices of products you've looked at", trailing = store.prices.map { it.url }.distinct().size.takeIf { it > 0 }?.toString()) { state.open(Screen.Shopping) }
-            SheetRow(Icons.Filled.ContentPaste, "Clipboard", "Text and links you've saved") { state.open(Screen.Clipboard) }
-            SheetRow(Icons.Filled.Tune, "Mode and mood", "${s.mode.label} mode · ${s.mood.label} mood") { state.showMenu = false; state.showModePicker = true }
+            // Everything else has one home: Tasks, Library or a page. All modules lists every tool by name.
+            SheetGroup("Everywhere")
+            SheetRow(Icons.Filled.Home, "Home", null) { state.showMenu = false; state.toBrowser(); state.browser.goHome() }
+            SheetRow(Icons.Filled.Checklist, "Tasks", "What Nexus is doing, watching and can repeat") { state.open(Screen.Tasks) }
+            SheetRow(Icons.Filled.Bookmarks, "Library", "Goals, saved pages, history and memory") { state.open(Screen.Library) }
+            SheetRow(Icons.Filled.Dashboard, "All modules", "Every tool, by name") { state.open(Screen.Modules) }
+            SheetRow(Icons.Filled.Tune, "Mode and mood", "${s.mode.label} mode, ${s.mood.label} mood") { state.showMenu = false; state.showModePicker = true }
 
             NexusDivider()
             SheetRow(Icons.Filled.Settings, "Settings", "AI, appearance, accessibility, privacy") { state.open(Screen.Settings) }

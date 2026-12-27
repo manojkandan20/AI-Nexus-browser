@@ -181,7 +181,7 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
                         when (view) {
                             ReaderView.Cards -> NexusCard {
                                 val kw = TextTools.keywords(line, limit = 2).joinToString(" · ").replaceFirstChar(Char::uppercase)
-                                Text(kw, style = MaterialTheme.typography.titleSmall, color = Nexus.extra.aiAccent)
+                                Text(kw, style = MaterialTheme.typography.titleSmall, color = Nexus.extra.aiText)
                                 Spacer(Modifier.height(Nexus.spacing.xs))
                                 Text(line, style = body)
                             }
