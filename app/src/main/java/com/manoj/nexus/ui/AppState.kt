@@ -40,6 +40,7 @@ sealed interface Screen {
     data object Learn : Screen
     data object Clipboard : Screen
     data object Research : Screen
+    data class Search(val query: String) : Screen
 }
 
 enum class ReaderView(val label: String) {

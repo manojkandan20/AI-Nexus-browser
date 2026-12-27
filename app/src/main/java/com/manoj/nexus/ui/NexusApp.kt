@@ -62,7 +62,7 @@ fun NexusApp(state: AppState) {
     val screen = state.screen
     // "AI is working" drives the theme shift: a request in flight, the ant researching, or an AI screen open.
     val aiActive = AiActivity.running > 0 || state.ant is AntState.Foraging || state.showAssistant ||
-        screen is Screen.Agent || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
+        screen is Screen.Agent || screen is Screen.Search || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
 
     NexusTheme(dark = dark, highContrast = s.highContrast, reducedMotion = reduced, mode = s.mode, dynamicScheme = dynamic, glass = s.glassTheme, aiActive = aiActive) {
         LaunchedEffect(s.dyslexiaReading, s.highContrast, s.simplifiedUi, dark) { state.browser.applyReadingStyle(dark) }
@@ -95,6 +95,7 @@ fun NexusApp(state: AppState) {
                         Screen.Learn -> LearnScreen(state)
                         Screen.Clipboard -> ClipboardScreen(state)
                         Screen.Research -> ResearchResultsScreen(state)
+                        is Screen.Search -> com.manoj.nexus.ui.screens.SearchScreen(state, screen.query)
                     }
                 }
                 // Invisible polite live region: short status lines for TalkBack ("Bookmark added", "3 duplicate tabs closed").

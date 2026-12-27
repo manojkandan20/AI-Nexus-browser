@@ -60,6 +60,9 @@ class AiTask(private val scope: CoroutineScope) {
     }
 
     fun clear() { result = null }
+
+    /** Shows a result that was worked out elsewhere, using the same views. */
+    fun show(r: AiResult) { result = r }
 }
 
 @Composable

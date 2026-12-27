@@ -82,6 +82,13 @@ import com.manoj.nexus.designsystem.LocalAiActive
 import com.manoj.nexus.designsystem.glass
 import com.manoj.nexus.designsystem.glassFill
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import com.manoj.nexus.ai.IntentEngine
 import com.manoj.nexus.ai.hostOf
 import com.manoj.nexus.designsystem.ActionChip
@@ -175,7 +182,20 @@ fun BrowserScreen(state: AppState) {
 fun submit(state: AppState, text: String) {
     val t = text.trim()
     if (t.isEmpty()) return
-    if (IntentEngine.looksLikeGoal(t)) state.open(Screen.Agent(t)) else state.go(t)
+    when {
+        IntentEngine.looksLikeGoal(t) -> state.open(Screen.Agent(t))
+        // Answer-first search: a question or keywords open Nexus Search instead of a results page.
+        state.settings.answerFirst && isQuery(t) -> state.open(Screen.Search(t))
+        else -> state.go(t)
+    }
+}
+
+/** True when the text is a search, not an address. */
+fun isQuery(t: String): Boolean {
+    val s = t.trim()
+    if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("about:")) return false
+    if (!s.contains(' ') && android.util.Patterns.WEB_URL.matcher(s).matches()) return false
+    return true
 }
 
 @Composable
@@ -353,19 +373,47 @@ private fun FindBar(state: AppState) {
 @Composable
 private fun BottomBar(state: AppState) {
     val tab = state.browser.active
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun step(by: Int) {
+        val tabs = state.browser.tabs
+        val i = tabs.indexOf(tab)
+        if (tabs.size < 2 || i < 0) return
+        val next = tabs[(i + by + tabs.size) % tabs.size]
+        state.browser.switchTo(next)
+        if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        state.announce("Tab ${tabs.indexOf(next) + 1} of ${tabs.size}: ${next.title.ifBlank { "New tab" }}")
+    }
+    var drag by remember { mutableStateOf(0f) }
+    val voiceAsk = rememberVoiceInput { spoken -> submit(state, spoken) }
     // Floating glass toolbar with a margin, so the backdrop shows around it.
+    // Swipe it left or right to move between tabs; TalkBack gets the same as actions.
     Box(Modifier.padding(horizontal = Nexus.spacing.md, vertical = Nexus.spacing.sm)) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(Nexus.sizes.bottomBarHeight)
-                .glass(RoundedCornerShape(Nexus.radii.xl)),
+                .glass(RoundedCornerShape(Nexus.radii.xl))
+                .pointerInput(tab) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = { if (drag < -120f) step(1) else if (drag > 120f) step(-1); drag = 0f },
+                        onDragCancel = { drag = 0f },
+                    ) { _, dx -> drag += dx }
+                }
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Next tab") { step(1); true },
+                        CustomAccessibilityAction("Previous tab") { step(-1); true },
+                    )
+                },
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { state.back() }, enabled = tab != null && (tab.canGoBack || !tab.isHome))
             NexusIconButton(Icons.Filled.Home, "Home", { state.toBrowser(); state.browser.goHome() }, enabled = tab != null && !tab.isHome)
-            NexusButton { state.showAssistant = true }
+            NexusButton(onLongClick = voiceAsk?.let { v -> {
+                if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                v()
+            } }) { state.showAssistant = true }
             TabsButton(count = state.browser.tabs.size) { state.open(Screen.Tabs) }
             NexusIconButton(Icons.Filled.Menu, "Menu", { state.showMenu = true })
         }
@@ -373,8 +421,9 @@ private fun BottomBar(state: AppState) {
 }
 
 /** The centre AI button: larger, filled with the AI accent, so the main action is obvious. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NexusButton(onClick: () -> Unit) {
+private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val active = LocalAiActive.current
     val reduced = Nexus.motion.reduced
     val glow = if (active && !reduced) {
@@ -382,13 +431,20 @@ private fun NexusButton(onClick: () -> Unit) {
         t.animateFloat(0.35f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a").value
     } else if (active) 0.8f else 0f
     Surface(
-        onClick = onClick,
         shape = RoundedCornerShape(Nexus.radii.pill),
         color = Nexus.extra.aiAccent,
         contentColor = Nexus.extra.onAiAccent,
         border = if (glow > 0f) BorderStroke(3.dp, AiViolet.copy(alpha = glow)) else null,
         modifier = Modifier
             .height(Nexus.sizes.touchTarget)
+            .clip(RoundedCornerShape(Nexus.radii.pill))
+            .combinedClickable(
+                onClickLabel = "Open Nexus",
+                onLongClickLabel = if (onLongClick != null) "Ask by voice" else null,
+                onLongClick = onLongClick,
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
             .semantics { contentDescription = if (active) "Nexus AI, working" else "Nexus AI" },
     ) {
         Row(Modifier.padding(horizontal = Nexus.spacing.lg), verticalAlignment = Alignment.CenterVertically) {

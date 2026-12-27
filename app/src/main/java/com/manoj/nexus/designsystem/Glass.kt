@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -79,9 +80,11 @@ fun NexusBackdrop(modifier: Modifier = Modifier) {
     val ms = LocalMotion.current.duration(LocalMotion.current.long)
     val a = if (dark) 0.26f else 0.22f
     // Normal palette: brand indigo with teal and rose. AI palette: teal, cyan and violet.
-    val c1 by animateColorAsState(if (ai) (if (dark) Color(0xFF21B5A0) else Color(0xFF006B5E)) else (if (dark) Color(0xFF6C5CFF) else Color(0xFF4A3AD9)), tween(ms), label = "c1")
-    val c2 by animateColorAsState(if (ai) (if (dark) Color(0xFF9B5CFF) else Color(0xFF7B2FF7)) else (if (dark) Color(0xFF21B5A0) else Color(0xFF006B5E)), tween(ms), label = "c2")
-    val c3 by animateColorAsState(if (ai) (if (dark) Color(0xFF22C3E6) else Color(0xFF00A3C4)) else (if (dark) Color(0xFFE0407A) else Color(0xFFC2185B)), tween(ms), label = "c3")
+    // The resting palette follows the time of day; every set is contrast-checked (docs/DESIGN_SYSTEM.md).
+    val day = remember { timeOfDayPalette(dark) }
+    val c1 by animateColorAsState(if (ai) (if (dark) Color(0xFF21B5A0) else Color(0xFF006B5E)) else day[0], tween(ms), label = "c1")
+    val c2 by animateColorAsState(if (ai) (if (dark) Color(0xFF9B5CFF) else Color(0xFF7B2FF7)) else day[1], tween(ms), label = "c2")
+    val c3 by animateColorAsState(if (ai) (if (dark) Color(0xFF22C3E6) else Color(0xFF00A3C4)) else day[2], tween(ms), label = "c3")
     Canvas(modifier.fillMaxSize().semantics { invisibleToUser() }) {
         drawRect(surface)
         if (!glassOn) return@Canvas
@@ -92,4 +95,21 @@ fun NexusBackdrop(modifier: Modifier = Modifier) {
         blob(c2, w * 0.95f, h * 0.45f, w * 0.85f, a * (if (ai) 1f else 0.8f))
         blob(c3, w * 0.25f, h * 0.95f, w * 0.9f, a * (if (ai) 0.9f else 0.6f))
     }
+}
+
+enum class DayPart(val label: String) { Morning("morning"), Day("day"), Evening("evening"), Night("night") }
+
+fun dayPart(hour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)): DayPart = when (hour) {
+    in 5..10 -> DayPart.Morning
+    in 11..16 -> DayPart.Day
+    in 17..20 -> DayPart.Evening
+    else -> DayPart.Night
+}
+
+/** Sunrise warmth in the morning, brand colours by day, dusk violet in the evening, deep blue at night. */
+fun timeOfDayPalette(dark: Boolean, part: DayPart = dayPart()): List<Color> = when (part) {
+    DayPart.Morning -> if (dark) listOf(Color(0xFFFF8A5C), Color(0xFFF06292), Color(0xFFFFB74D)) else listOf(Color(0xFFD9480F), Color(0xFFC2185B), Color(0xFFB26A00))
+    DayPart.Day -> if (dark) listOf(Color(0xFF6C5CFF), Color(0xFF21B5A0), Color(0xFFE0407A)) else listOf(Color(0xFF4A3AD9), Color(0xFF006B5E), Color(0xFFC2185B))
+    DayPart.Evening -> if (dark) listOf(Color(0xFF9B5CFF), Color(0xFFFF8A5C), Color(0xFFE0407A)) else listOf(Color(0xFF7B2FF7), Color(0xFFD9480F), Color(0xFFC2185B))
+    DayPart.Night -> if (dark) listOf(Color(0xFF3D5AFE), Color(0xFF6C5CFF), Color(0xFF21B5A0)) else listOf(Color(0xFF3949AB), Color(0xFF4A3AD9), Color(0xFF006B5E))
 }

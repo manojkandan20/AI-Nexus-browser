@@ -162,6 +162,7 @@ fun SettingsScreen(state: AppState) {
                     )
                     if (Build.VERSION.SDK_INT >= 33) ToggleRow("Dark web pages", s.forceDarkPages, { s.forceDarkPages = it; web() }, supporting = "Darkens light pages when the app is in dark theme.")
                     ToggleRow("Show the ant mascot", s.mascotEnabled, { s.mascotEnabled = it }, supporting = "The ant shows research progress. When off, you still get the same updates as text.")
+                    ToggleRow("Vibrate on actions", s.haptics, { s.haptics = it }, supporting = "A short vibration when you switch tabs, change a search lens or an answer arrives.")
 
                 }
                 SettingsSection.Browsing -> {
@@ -174,6 +175,7 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.Privacy -> {
+                    ToggleRow("Answer first when I search", s.answerFirst, { s.answerFirst = it }, supporting = "Questions open Nexus Search with an answer and its sources. Turn off to go straight to the search engine.")
                     ToggleRow("Learn from my browsing", s.learnFromBrowsing, { s.learnFromBrowsing = it }, supporting = "Builds your interest profile on this phone. You can see and delete it in My memory.")
                     ToggleRow("Suggest next steps", s.predictiveNavigation, { s.predictiveNavigation = it }, supporting = "Predictive navigation chips under the page.")
                     ToggleRow("Daily briefing on the home page", s.ambientSuggestions, { s.ambientSuggestions = it })
@@ -184,7 +186,7 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.About -> {
-                    Text("AI Nexus Browser 0.3.1 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
+                    Text("AI Nexus Browser 0.4 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
                     Text("Built with the Nexus Design System: 4dp spacing grid, 48dp touch targets, WCAG-checked colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -245,6 +247,6 @@ private fun summary(state: AppState, sec: SettingsSection): String {
         ).joinToString(" · ")
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.3.1"
+        SettingsSection.About -> "Version 0.4"
     }
 }

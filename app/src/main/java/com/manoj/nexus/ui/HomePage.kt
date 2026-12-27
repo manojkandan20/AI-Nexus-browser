@@ -49,6 +49,10 @@ import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,9 +102,12 @@ fun HomePage(state: AppState) {
     var goal by remember { mutableStateOf("") }
     val focus = s.mood == Mood.Focus
     var leaving by remember { mutableStateOf(false) }
+    // One box, two intents: Ask gets an answer (Nexus Search), Plan hands a goal to the agent.
+    var plan by remember { mutableStateOf(false) }
     val antOn = s.mascotEnabled && !focus
+    fun target() = if (plan) Screen.Agent(goal.trim()) else Screen.Search(goal.trim())
     // With the ant shown, it walks off first, then the task opens.
-    fun go() { if (goal.isNotBlank()) { if (antOn) leaving = true else state.open(Screen.Agent(goal.trim())) } }
+    fun go() { if (goal.isNotBlank()) { if (antOn) leaving = true else state.open(target()) } }
 
     Column(
         Modifier
@@ -137,30 +144,35 @@ fun HomePage(state: AppState) {
             AntGreeting(
                 greeting = greeting(),
                 leaving = leaving,
-                onLeft = { leaving = false; state.open(Screen.Agent(goal.trim())) },
+                onLeft = { leaving = false; state.open(target()) },
             )
         }
 
         // 3. Goal box
         Spacer(Modifier.height(if (antOn) sp.sm else sp.xl))
         NexusCard {
-            Text("What do you want to achieve?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(if (plan) "What do you want to achieve?" else "What do you want to know?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(sp.sm))
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(selected = !plan, onClick = { plan = false }, shape = SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Ask") }
+                SegmentedButton(selected = plan, onClick = { plan = true }, shape = SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("Plan") }
+            }
             Spacer(Modifier.height(sp.sm))
             OutlinedTextField(
                 value = goal,
                 onValueChange = { goal = it },
-                placeholder = { Text("Describe a goal, like planning a trip") },
+                placeholder = { Text(if (plan) "A goal, like planning a trip to Goa" else "Ask anything, like which phone has the best camera") },
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { go() }),
-                trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, "Plan it with Nexus", { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
+                trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, if (plan) "Plan it with Nexus" else "Ask Nexus Search", { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
                 shape = RoundedCornerShape(Nexus.radii.md),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (goal.isBlank() && !focus) {
                 Spacer(Modifier.height(sp.sm))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm)) {
-                    EXAMPLES.take(2).forEach { e -> ActionChip(e, { goal = e }) }
+                    (if (plan) EXAMPLES.take(2) else QUESTIONS.take(2)).forEach { e -> ActionChip(e, { goal = e }) }
                 }
             }
             if (!state.aiOn) {
@@ -173,7 +185,10 @@ fun HomePage(state: AppState) {
         }
 
         if (!focus) {
-            // 3. Continue
+            // 4. Today's discovery: one surprise a day
+            DiscoveryCard(state)
+
+            // 5. Continue
             if (s.ambientSuggestions) Briefing(state)
 
             // 4. Shortcuts
@@ -288,4 +303,54 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
     in 5..11 -> "Good morning"
     in 12..16 -> "Good afternoon"
     else -> "Good evening"
+}
+
+private val QUESTIONS = listOf(
+    "Which phone has the best camera under ₹30,000?",
+    "How does UPI work?",
+)
+
+private data class Discovery(val emoji: String, val title: String, val hook: String, val ask: String)
+
+/** A small daily surprise: a different thing to wonder about each day, answered by Nexus Search. */
+private val DISCOVERIES = listOf(
+    Discovery("🐜", "Ants farm fungus", "Leafcutter ants grow their own food, a fungus garden older than human farming.", "How do leafcutter ants farm fungus?"),
+    Discovery("🌌", "A day longer than a year", "On Venus, one day lasts longer than one trip around the Sun.", "Why is a day on Venus longer than its year?"),
+    Discovery("🐙", "Nine brains", "An octopus has a brain in each arm, so its arms can think for themselves.", "How do octopus arms think on their own?"),
+    Discovery("🎵", "Music in your memory", "A song can bring back a memory faster than a photo can.", "Why does music trigger strong memories?"),
+    Discovery("🌳", "Trees that talk", "Forests share sugar and warnings through underground fungus networks.", "How do trees communicate through fungi?"),
+    Discovery("🧊", "Hot water freezes faster", "Sometimes hot water freezes before cold water. Scientists still argue why.", "What is the Mpemba effect and is it real?"),
+    Discovery("🛰️", "GPS needs Einstein", "Your map app corrects for relativity, or it would drift by kilometres a day.", "How does relativity affect GPS?"),
+    Discovery("🐘", "Elephants grieve", "Elephants return to the bones of family members years later.", "Do elephants mourn their dead?"),
+    Discovery("🏛️", "Ancient concrete heals", "Roman concrete repairs its own cracks with seawater.", "Why does Roman concrete last so long?"),
+    Discovery("🦉", "Silent flight", "Owl feathers have combs on their edges that silence the air.", "How do owls fly silently?"),
+    Discovery("🧠", "Your brain on a walk", "A short walk can make you measurably more creative.", "Does walking improve creativity?"),
+    Discovery("🌊", "Most of Earth is unseen", "We have better maps of Mars than of our own ocean floor.", "How much of the ocean floor is mapped?"),
+    Discovery("🍯", "Honey never spoils", "Edible honey has been found in 3,000-year-old tombs.", "Why doesn't honey go bad?"),
+    Discovery("🪐", "Saturn could float", "Saturn is less dense than water. In a big enough bathtub, it would float.", "Is Saturn really less dense than water?"),
+)
+
+@Composable
+private fun DiscoveryCard(state: AppState) {
+    val d = remember { DISCOVERIES[(java.time.LocalDate.now().toEpochDay() % DISCOVERIES.size).toInt()] }
+    var open by remember { mutableStateOf(false) }
+    SectionHeader("Today's discovery")
+    NexusCard {
+        Row(verticalAlignment = Alignment.Top) {
+            Text(d.emoji, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { invisibleToUser() })
+            Spacer(Modifier.width(Nexus.spacing.md))
+            Column(Modifier.weight(1f)) {
+                Text(d.title, style = MaterialTheme.typography.titleMedium)
+                androidx.compose.animation.AnimatedVisibility(open) {
+                    Text(d.hook, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Nexus.spacing.xs))
+                }
+                if (!open) Text("Tap to reveal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.height(Nexus.spacing.sm))
+        Row {
+            if (!open) com.manoj.nexus.designsystem.NexusTextButton("Reveal", { open = true })
+            else com.manoj.nexus.designsystem.NexusTextButton("Explore it with Nexus", { state.open(Screen.Search(d.ask)) })
+        }
+    }
 }

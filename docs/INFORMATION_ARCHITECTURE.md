@@ -28,6 +28,8 @@ The centre **Nexus** button is the one emphasised control: it is wider, filled w
 Home (new tab)
 ├─ Greeting + mode switch (opens Mode and mood)
 ├─ Nexus the ant: greets you, tap for tips, walks off when you start a task
+├─ Ask or Plan box (Ask → Nexus Search, Plan → Agent)
+├─ Today's discovery
 ├─ "What do you want to achieve?"  → Task agent
 ├─ Continue        (unfinished workspaces, last session, price drops)
 ├─ Shortcuts       (most visited and bookmarked sites)
@@ -73,3 +75,13 @@ Menu (toolbar)
 4. **Context first.** "This page" only appears when a page is open, and the Nexus sheet changes with what's on screen.
 5. **Progressive disclosure.** The browsing screen shows five controls. Everything else is one tap away in a named group, and settings are split into six pages instead of one long list.
 6. **Same pattern everywhere.** Sheets and menus use the same group heading and row components (`SheetGroup`, `SheetRow`), so the structure reads the same to sighted and TalkBack users. Group names are headings, so TalkBack users can jump between them.
+
+## Nexus Search
+
+Search
+├─ Query bar (voice)
+├─ Lenses: Answer · Explain · Compare · Shop · Learn · Nearby · Fact-check · Latest
+├─ Answer cards with numbered sources, follow-up box
+├─ Save as workspace · Plan it with the agent
+├─ Refine · You've seen this before · From your memory (on the phone)
+└─ Classic results (search engine, Wikipedia, YouTube, Maps)

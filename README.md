@@ -8,6 +8,14 @@ An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
 
+## What's new in 0.4
+
+- **Nexus Search, a new way to search.** Ask a question and get the answer first, with the sites it came from. Change the lens (Answer, Explain, Compare, Shop, Learn, Nearby, Fact-check, Latest) to reframe it, or ask a follow-up. Classic results stay one tap away. Without an AI key, the same page shows refinements and matches from your own history and memory.
+- **Ask or Plan on the home page.** One box: Ask opens Nexus Search, Plan hands a goal to the agent.
+- **Interaction design.** Swipe the toolbar left or right to change tabs (TalkBack: Next tab / Previous tab actions). Long-press Nexus to ask by voice. Short vibrations on key actions (Settings → Accessibility).
+- **Surprises.** The background colours follow the time of day, and a daily discovery card reveals something new to explore.
+- **End-to-end check.** Every push runs the app on an Android emulator and saves screenshots of the main screens (`scripts/e2e.py`).
+
 ## Get the APK
 
 Every push to `main` runs the **Build debug APK** workflow (`.github/workflows/build-apk.yml`). When it finishes:
