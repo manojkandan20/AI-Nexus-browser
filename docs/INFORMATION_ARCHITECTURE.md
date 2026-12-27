@@ -25,6 +25,7 @@ Home                                      On a page
 
 - **One bar.** Typing always happens at the bottom, above the keyboard. Enter opens an address or searches the web, always, with nothing to set up.
   *Plan it with Nexus* is one tap away. *Get an answer* shows only if the person has connected their own AI. Rules: `ui/BarIntent.kt`.
+- **Nexus on a page.** What the page says, then: easier to read, listen, trust, save or watch, more. One amber action plans from the page, and *Ask about this page* is last, nearest the thumb.
 - **Tasks.** What Nexus is doing, what it watches, saved routines.
 - **Library.** Goals, workspaces, bookmarks, history, learning, what Nexus knows, and All modules.
 - **More.** This page, then Home, Tasks, Library, All modules, mode and mood, Settings.

@@ -19,9 +19,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Dashboard
@@ -32,7 +38,6 @@ import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.QuestionAnswer
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -41,45 +46,35 @@ import com.manoj.nexus.designsystem.NexusDivider
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AccessibilityNew
-import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.ImageSearch
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,14 +86,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.manoj.nexus.ai.TextTools
 import com.manoj.nexus.ai.TrustAnalyzer
 import com.manoj.nexus.browser.LongPressTarget
 import com.manoj.nexus.data.MemoryKind
-import com.manoj.nexus.designsystem.ActionChip
 import com.manoj.nexus.designsystem.InfoBanner
 import com.manoj.nexus.designsystem.Mood
 import com.manoj.nexus.designsystem.Nexus
@@ -116,114 +109,162 @@ import com.manoj.nexus.ui.Screen
 // Assistant sheet: everything the AI can do for the page you are on.
 // =====================================================================================
 
+/** The pages inside the Nexus sheet. Each opens in place, with its own back button. */
+private enum class NexusPage(val title: String) {
+    Read("Make it easier to read"), Trust("Can I trust this page?"), Save("Save or watch"), Ask("Ask about this page"), More("More for this page")
+}
+
 /**
- * Nexus sheet (centre toolbar button). Information architecture:
- * a short list of jobs grouped by intent (Understand, Check, Ask, Learn, Save), each one row with
- * a plain description. Detail views open inside the sheet with their own back row.
+ * Nexus on a page. It opens with what the page says, then five plain choices, one thing Nexus can do for you
+ * (amber), and a place to ask. Everything else is one level down, under the choice it belongs to.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AssistantSheet(state: AppState) {
     val tab = state.browser.active
-    var detail by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(containerColor = com.manoj.nexus.designsystem.glassFill(strong = true), onDismissRequest = { state.showAssistant = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (tab == null || tab.isHome) { state.showAssistant = false; return }
+    var open by remember { mutableStateOf<NexusPage?>(null) }
+    ModalBottomSheet(
+        containerColor = com.manoj.nexus.designsystem.glassFill(strong = true),
+        onDismissRequest = { state.showAssistant = false },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
         Column(
             Modifier
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = Nexus.spacing.xl),
         ) {
-            val page = tab?.page
-            if (detail != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Nexus.spacing.sm)) {
-                    com.manoj.nexus.designsystem.NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back to Nexus", { detail = null })
-                    Text(detailTitle(detail!!), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                }
-                Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) {
-                    when (detail) {
-                        "trust" -> TrustSection(state)
-                        "ask" -> AskSection(state)
-                        else -> SaveSection(state)
+            when (val at = open) {
+                null -> NexusOverview(state, tab, onOpen = { open = it })
+                else -> {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Nexus.spacing.xs)) {
+                        com.manoj.nexus.designsystem.NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back to Nexus", { open = null })
+                        Text(at.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    }
+                    when (at) {
+                        NexusPage.Read -> ReadSection(state)
+                        NexusPage.More -> MoreSection(state)
+                        NexusPage.Save -> Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) { SaveSection(state) }
+                        NexusPage.Trust -> Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) { TrustSection(state) }
+                        NexusPage.Ask -> Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) { AskSection(state) }
                     }
                 }
-                Spacer(Modifier.height(Nexus.spacing.xxl))
-                return@Column
             }
-            Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) {
-                Text("Nexus", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                Text(
-                    when {
-                        tab == null || tab.isHome -> "What would you like to do?"
-                        page == null -> "Reading ${tab.title.ifBlank { "this page" }}…"
-                        else -> "${page.title.take(70)} · ${TextTools.readingMinutes(page.text)} min read"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!state.aiOn) Text(
-                    "Works on your phone. Nothing is sent.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = Nexus.spacing.xs),
-                )
-            }
-            if (tab == null || tab.isHome) {
-                SheetGroup("Start")
-                SheetRow(Icons.Filled.Flag, "Start a goal", "A workspace that remembers your progress") { state.open(Screen.Goals) }
-                SheetRow(Icons.Filled.TravelExplore, "Start a task", "Describe a goal; Nexus plans and researches it") { state.open(Screen.Agent()) }
-                SheetRow(Icons.Filled.Science, "Decide something", "What-if lab, ownership cost, confidence") { state.open(Screen.DecisionLab(0)) }
-                if (state.researchText.isNotBlank()) SheetRow(Icons.Filled.Search, "Latest research", state.researchGoal.ifBlank { "What the ant found" }) { state.open(Screen.Research) }
-                SheetRow(Icons.Filled.Psychology, "Ask my memory", "Find something you saw or saved before") { state.open(Screen.Twin) }
-                SheetRow(Icons.Filled.Timeline, "Search my history", "\"The laptop I looked at last month\"") { state.open(Screen.TimeTravel) }
-            } else {
-                SheetGroup("Understand")
-                SheetRow(Icons.Filled.Description, "Summary", "The main points in a few lines") { state.open(Screen.Reader(ReaderView.Summary)) }
-                SheetRow(Icons.Filled.ViewAgenda, "Visual cards", "The page as easy-to-scan cards") { state.open(Screen.Reader(ReaderView.Cards)) }
-                SheetRow(Icons.Filled.FormatListNumbered, "Step-by-step", "Turn a how-to into numbered steps") { state.open(Screen.Reader(ReaderView.Steps)) }
-                SheetRow(Icons.Filled.Spellcheck, "Simple language", "Plain words, short sentences") { state.open(Screen.Reader(ReaderView.Simple)) }
-                SheetRow(Icons.Filled.Translate, "Translate", "Read it in your language") { state.open(Screen.Reader(ReaderView.Translate)) }
-                SheetRow(Icons.Filled.AutoFixHigh, "Adapt this page", "Reshape it for your goal: compare, big cards, voice") { state.open(Screen.Reader(ReaderView.Adapt)) }
-                if (state.speaking) SheetRow(Icons.Filled.Stop, "Stop reading aloud", null) { state.stopSpeaking() }
-                else SheetRow(Icons.AutoMirrored.Filled.VolumeUp, "Read aloud", "Listen to the page") { page?.let { state.speak(it.title + ". " + it.text) } }
-                SheetGroup("Check")
-                SheetRow(Icons.Filled.VerifiedUser, "Can I trust this?", "Sources, bias signals and a fact-check") { detail = "trust" }
-                SheetRow(Icons.AutoMirrored.Filled.CompareArrows, "Compare with my tabs", "Find where your open pages disagree") { state.open(Screen.Investigator(page?.title ?: "")) }
-                SheetRow(Icons.Filled.Speed, "Confidence meter", "Reliability, freshness, agreement and gaps") { state.open(Screen.DecisionLab(2)) }
-                SheetRow(Icons.AutoMirrored.Filled.Assignment, "Help me fill this form", "Each field explained, in five steps or fewer") { state.open(Screen.FormGuide) }
-                SheetGroup("Ask and learn")
-                SheetRow(Icons.Filled.QuestionAnswer, "Ask about this page", "Questions, or explain the text you selected") { detail = "ask" }
-                SheetRow(Icons.Filled.School, "Quiz and flashcards", "Practise what you just read") { state.open(Screen.Learn) }
-                SheetGroup("Keep")
-                SheetRow(Icons.Filled.BookmarkAdd, "Save", "Bookmark, add to a workspace or remember it") { detail = "save" }
-                SheetRow(Icons.Filled.Flag, "Add to a goal", "Keep this page with one of your goals") { state.open(Screen.Goals) }
-                SheetRow(Icons.Filled.NotificationsActive, "Watch for changes", "Prices, jobs, policies, announcements") { state.open(Screen.Watches) }
-                SheetRow(Icons.Filled.Dashboard, "Put on a canvas", "Combine with pictures and notes") { state.open(Screen.Canvases) }
-                SheetGroup("Reading comfort")
-                FlowRow(
-                    Modifier.padding(horizontal = Nexus.spacing.gutter),
-                    horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
-                ) {
-                    NexusChip("Dyslexia-friendly", state.settings.dyslexiaReading, { state.settings.dyslexiaReading = !state.settings.dyslexiaReading })
-                    NexusChip("High contrast", state.settings.highContrast, { state.settings.highContrast = !state.settings.highContrast })
-                    NexusChip("Less clutter", state.settings.simplifiedUi, { state.settings.simplifiedUi = !state.settings.simplifiedUi })
-                }
-                if (page != null && page.imagesWithoutAlt > 0) {
-                    Text(
-                        "${page.imagesWithoutAlt} images here have no description. Long-press one to hear it described.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = Nexus.spacing.gutter, vertical = Nexus.spacing.sm),
-                    )
-                }
-            }
-            Spacer(Modifier.height(Nexus.spacing.xxl))
         }
     }
 }
 
-private fun detailTitle(d: String) = when (d) { "trust" -> "Can I trust this?"; "ask" -> "Ask about this page"; else -> "Save" }
+@Composable
+private fun NexusOverview(state: AppState, tab: com.manoj.nexus.browser.BrowserTab, onOpen: (NexusPage) -> Unit) {
+    val page = tab.page
+    Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) {
+        Text(
+            tab.title.ifBlank { com.manoj.nexus.ai.hostOf(tab.url) },
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(Nexus.spacing.sm))
+        // Sentences picked from the page on the phone, so this is instant and needs no set-up.
+        val gist = remember(page) { page?.let { TextTools.summarize(it.text, it.title, count = 2).joinToString(" ") } ?: "" }
+        when {
+            page == null -> Text("Reading the page…", style = MaterialTheme.typography.bodyLarge)
+            gist.isBlank() -> Text("There isn't much text on this page.", style = MaterialTheme.typography.bodyLarge)
+            else -> {
+                Text(gist, style = MaterialTheme.typography.bodyLarge, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "From the page itself, ${TextTools.readingMinutes(page.text)} min read",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = Nexus.spacing.xs),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(Nexus.spacing.sm))
+    SheetRow(Icons.Filled.FormatSize, NexusPage.Read.title, "Summary, simple words, translate") { onOpen(NexusPage.Read) }
+    if (state.speaking) SheetRow(Icons.Filled.Stop, "Stop listening", "Nexus is reading the page aloud") { state.stopSpeaking() }
+    else SheetRow(Icons.AutoMirrored.Filled.VolumeUp, "Listen", "Hear the page read aloud") { page?.let { state.speak(it.title + ". " + it.text) } }
+    val checks = remember(page) { page?.let { p -> TrustAnalyzer.analyze(p).signals.count { !it.positive } } }
+    SheetRow(
+        Icons.Filled.VerifiedUser, NexusPage.Trust.title,
+        when (checks) { null -> "Reading the page…"; 0 -> "No warning signs found"; 1 -> "1 thing to check"; else -> "$checks things to check" },
+    ) { onOpen(NexusPage.Trust) }
+    SheetRow(Icons.Filled.BookmarkAdd, NexusPage.Save.title, "Keep it, or hear when it changes") { onOpen(NexusPage.Save) }
+    SheetRow(Icons.Filled.MoreHoriz, NexusPage.More.title, "Fill a form, quiz, canvas") { onOpen(NexusPage.More) }
+
+    Column(Modifier.padding(horizontal = Nexus.spacing.gutter, vertical = Nexus.spacing.md), verticalArrangement = Arrangement.spacedBy(Nexus.spacing.md)) {
+        Surface(
+            onClick = { state.open(Screen.Agent(tab.title)) },
+            shape = RoundedCornerShape(24.dp),
+            color = Nexus.extra.aiAccent,
+            contentColor = Nexus.extra.onAiAccent,
+            modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+        ) {
+            Row(Modifier.padding(horizontal = Nexus.spacing.lg, vertical = Nexus.spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                com.manoj.nexus.ui.Ant(width = 48.dp, color = Nexus.extra.onAiAccent, eye = Nexus.extra.aiAccent)
+                Spacer(Modifier.width(Nexus.spacing.lg))
+                Column {
+                    Text("Plan something from this page", style = MaterialTheme.typography.titleMedium)
+                    Text("Nexus lists the steps, you check them", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Surface(
+            onClick = { onOpen(NexusPage.Ask) },
+            shape = RoundedCornerShape(Nexus.radii.xl),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.fillMaxWidth().heightIn(min = Nexus.sizes.action).semantics { role = Role.Button },
+        ) {
+            Box(Modifier.padding(horizontal = Nexus.spacing.xl, vertical = Nexus.spacing.md), contentAlignment = Alignment.CenterStart) {
+                Text(NexusPage.Ask.title, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+/** Every way to change how the page reads, together with the comfort settings. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReadSection(state: AppState) {
+    val s = state.settings
+    fun view(v: ReaderView) = state.open(Screen.Reader(v))
+    SheetRow(Icons.Filled.Description, "Summary", "The main points in a few lines") { view(ReaderView.Summary) }
+    SheetRow(Icons.Filled.Spellcheck, "Simple language", "Plain words, short sentences") { view(ReaderView.Simple) }
+    SheetRow(Icons.Filled.Translate, "Translate", "Read it in your language") { view(ReaderView.Translate) }
+    SheetRow(Icons.Filled.FormatListNumbered, "Step-by-step", "Turn a how-to into numbered steps") { view(ReaderView.Steps) }
+    SheetRow(Icons.Filled.ViewAgenda, "Visual cards", "The page as easy-to-scan cards") { view(ReaderView.Cards) }
+    SheetRow(Icons.Filled.AutoFixHigh, "Adapt this page", "Reshape it for your goal") { view(ReaderView.Adapt) }
+    SheetGroup("On every page")
+    FlowRow(
+        Modifier.padding(horizontal = Nexus.spacing.gutter),
+        horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
+    ) {
+        NexusChip("Dyslexia-friendly", s.dyslexiaReading, { s.dyslexiaReading = !s.dyslexiaReading })
+        NexusChip("High contrast", s.highContrast, { s.highContrast = !s.highContrast })
+        NexusChip("Less clutter", s.simplifiedUi, { s.simplifiedUi = !s.simplifiedUi })
+    }
+    val missing = state.browser.active?.page?.imagesWithoutAlt ?: 0
+    if (missing > 0) Text(
+        (if (missing == 1) "1 image here has" else "$missing images here have") + " no description. Long-press one to hear it described.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = Nexus.spacing.gutter, vertical = Nexus.spacing.md),
+    )
+}
+
+@Composable
+private fun MoreSection(state: AppState) {
+    SheetRow(Icons.AutoMirrored.Filled.Assignment, "Help me fill this form", "Each field explained. You fill it and send it.") { state.open(Screen.FormGuide) }
+    SheetRow(Icons.Filled.School, "Quiz and flashcards", "Practise what you just read") { state.open(Screen.Learn) }
+    SheetRow(Icons.Filled.Dashboard, "Put on a canvas", "Combine with pictures and notes") { state.open(Screen.Canvases) }
+    SheetRow(Icons.AutoMirrored.Filled.CompareArrows, "Compare with my tabs", "Find where your open pages disagree") { state.open(Screen.Investigator(state.browser.active?.page?.title ?: "")) }
+}
 
 /** Group label inside a sheet: a heading for TalkBack, same spacing everywhere. */
 @Composable
@@ -265,23 +306,26 @@ private fun TrustSection(state: AppState) {
     SectionHeader("What I noticed")
     report.signals.forEach { sig ->
         NexusListRow(
-            title = (if (sig.positive) "✓ " else "! ") + sig.label,
+            title = sig.label,
             supporting = sig.detail,
+            icon = if (sig.positive) Icons.Filled.Check else Icons.Filled.WarningAmber,
         )
     }
-    SectionHeader("Deeper check")
-    NexusPrimaryButton("Fact-check with AI", {
-        task.run {
-            state.ask(
-                "You are a careful fact-checking assistant inside a browser. Be balanced and specific. " +
-                    "List the page's 3 to 6 main factual claims. For each, say whether it is well supported, disputed or unverifiable, " +
-                    "and why, noting biased or loaded language. End with an evidence-based confidence score from 0 to 100 and one line on its limits. " +
-                    "Use short Markdown bullets.",
-                "Page: ${page.title}\nURL: ${page.url}\nAuthor: ${page.author}\nPublished: ${page.published}\n\n${clip(page.text)}",
-            )
-        }
-    }, icon = Icons.Filled.VerifiedUser)
-    AiOutput(state, task, busyLabel = "Checking the claims…")
+    SectionHeader("Look closer")
+    if (state.aiOn) {
+        NexusPrimaryButton("Fact-check with AI", {
+            task.run {
+                state.ask(
+                    "You are a careful fact-checking assistant inside a browser. Be balanced and specific. " +
+                        "List the page's 3 to 6 main factual claims. For each, say whether it is well supported, disputed or unverifiable, " +
+                        "and why, noting biased or loaded language. End with an evidence-based confidence score from 0 to 100 and one line on its limits. " +
+                        "Use short Markdown bullets.",
+                    "Page: ${page.title}\nURL: ${page.url}\nAuthor: ${page.author}\nPublished: ${page.published}\n\n${clip(page.text)}",
+                )
+            }
+        }, icon = Icons.Filled.VerifiedUser)
+        AiOutput(state, task, busyLabel = "Checking the claims…")
+    }
     Spacer(Modifier.height(Nexus.spacing.md))
     NexusSecondaryButton("Compare with my other tabs", { state.open(Screen.Research) }, icon = Icons.Filled.Search)
 }
@@ -327,6 +371,9 @@ private fun SaveSection(state: AppState) {
         val added = store.toggleBookmark(tab.url, tab.title)
         state.announce(if (added) "Bookmark added" else "Bookmark removed")
     }, icon = if (marked) Icons.Filled.Star else Icons.Filled.StarBorder)
+    SectionHeader("Follow it")
+    NexusListRow("Watch for changes", supporting = "Prices, jobs, policies, announcements", icon = Icons.Filled.NotificationsActive, onClick = { state.open(Screen.Watches) })
+    NexusListRow("Add to a goal", supporting = "Keep it with one of your goals", icon = Icons.Filled.Flag, onClick = { state.open(Screen.Goals) })
     SectionHeader("Add to a workspace")
     if (store.workspaces.isEmpty()) Text("No workspaces yet. Start a task to make one.", style = MaterialTheme.typography.bodyMedium)
     store.workspaces.filter { !it.done }.take(5).forEach { w ->
