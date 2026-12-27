@@ -3,7 +3,7 @@
 **Don't just browse. Achieve.**
 
 An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, on a custom token-based design system
-(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)). It is a real browser (Android WebView) with an AI layer on top.
+(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) and a documented information architecture ([docs/INFORMATION_ARCHITECTURE.md](docs/INFORMATION_ARCHITECTURE.md)). It is a real browser (Android WebView) with an AI layer on top.
 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
@@ -39,15 +39,15 @@ Status: **Works** = usable now. **AI** = needs a key for the full version; an on
 | # | Feature | Status | Where |
 |---|---|---|---|
 | 1 | Intent engine | Works + AI | Type a goal in the address bar or on the home page. Plans with steps, budget and notes; opens steps as tabs; saves a workspace |
-| 2 | Digital twin | Works | Menu → My memory. Opt-in learning of repeat interests, your own preferences, all deletable; used as AI context only when on |
-| 3 | Time travel | Works + AI | Menu → Time travel. Natural-language history search ("last week", "3 months ago"), timeline by session, restore tabs, replay journey, compare page versions |
-| 4 | Autonomous task agent | AI | Menu → Agent → Research for me. Specialist agents (research, shopping, learning, productivity, creative). Never buys or books. Without a key it opens the plan's searches |
-| 5 | Webpage transformer | Works + AI | Assistant → Transform. Summary, visual cards, step-by-step, simple language, outline, clean reading, translate |
-| 6 | Knowledge graph | Works + AI | Menu → Knowledge map. Topic map from your browsing, gaps to explore, AI topic summary, list view for screen readers |
+| 2 | Digital twin | Works | Menu → You → My memory. Opt-in learning of repeat interests, your own preferences, all deletable; used as AI context only when on |
+| 3 | Time travel | Works + AI | Menu → Library → History and time travel. Natural-language history search ("last week", "3 months ago"), timeline by session, restore tabs, replay journey, compare page versions |
+| 4 | Autonomous task agent | AI | Menu → Do more → Task agent → Research for me. Specialist agents (research, shopping, learning, productivity, creative). Never buys or books. Without a key it opens the plan's searches |
+| 5 | Webpage transformer | Works + AI | Nexus button → Understand. Summary, visual cards, step-by-step, simple language, outline, clean reading, translate |
+| 6 | Knowledge graph | Works + AI | Menu → Library → Knowledge map. Topic map from your browsing, gaps to explore, AI topic summary, list view for screen readers |
 | 7 | Predictive navigation | Works | "Next steps" chips under pages (jobs, shopping, travel, recipes, learning, code, finance, health, news) plus your own habits |
-| 8 | Smart tab management | Works | Tabs screen. Group by topic, close duplicates, archive idle tabs, save as workspace, session summaries, restore last session |
-| 9 | Trust intelligence | Works + AI | Assistant → Trust. Credibility signals and score, bias and sensational-language hints, AI fact-check, contradictions across tabs |
-| 10 | Future simulator | Works + AI | Menu → Simulator. Compare options over time, break-even month, chart, AI risks and assumptions |
+| 8 | Smart tab management | Works | Tabs screen. Group by topic, Tidy up (duplicates and idle tabs), save as workspace, session summaries, restore last session |
+| 9 | Trust intelligence | Works + AI | Nexus button → Can I trust this? Credibility signals and score, bias and sensational-language hints, AI fact-check, contradictions across tabs |
+| 10 | Future simulator | Works + AI | Menu → Do more → Future simulator. Compare options over time, break-even month, chart, AI risks and assumptions |
 
 ### More from the list
 
@@ -95,6 +95,6 @@ To add another AI provider, implement `AiProvider` in `ai/AiProvider.kt` and ret
 
 1. Open a few sites; check the address bar, back and forward, tabs, find in page and the Tabs screen (grouping, duplicates).
 2. Type "Plan a three-day family trip under ₹20,000" in the address bar.
-3. On an article, open the assistant (sparkle button): Transform → Summary and Visual cards; Trust.
+3. On an article, tap the centre **Nexus** button: Summary, Visual cards, and Can I trust this?
 4. Turn on TalkBack and large font size and move through the home page, the toolbar and Settings.
 5. Add an API key, then try Research for me and watch the ant.

@@ -1,6 +1,13 @@
 package com.manoj.nexus.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,29 +70,50 @@ fun TabsScreen(state: AppState) {
     val dupes = browser.duplicateCount()
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        var more by remember { mutableStateOf(false) }
         NexusTopBar("${tabs.size} tabs", onBack = { state.back() }) {
             NexusIconButton(Icons.Filled.Add, "New tab", { browser.newTab(); state.toBrowser() })
+            Box {
+                NexusIconButton(Icons.Filled.MoreVert, "More tab actions", { more = true })
+                DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Save all as a workspace") },
+                        leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                        onClick = {
+                            more = false
+                            val links = browser.currentLinks()
+                            if (links.isEmpty()) state.announce("Open some pages first")
+                            else {
+                                val topic = allKw.entries.maxByOrNull { it.value }?.key?.replaceFirstChar(Char::uppercase) ?: "Research"
+                                state.store.upsertWorkspace(Workspace(NexusStore.newId(), "$topic session", "", links, "", System.currentTimeMillis()))
+                                state.announce("Saved ${links.size} tabs as a workspace")
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = Nexus.sizes.touchTarget),
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Close all tabs") },
+                        leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                        onClick = { more = false; browser.closeAll(); state.toBrowser() },
+                        modifier = Modifier.heightIn(min = Nexus.sizes.touchTarget),
+                    )
+                }
+            }
         }
+        // Two clear controls: how tabs are shown, and one "tidy up" action that does the safe clean-ups together.
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Nexus.spacing.gutter),
+            Modifier.padding(horizontal = Nexus.spacing.gutter, vertical = Nexus.spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
         ) {
             NexusChip("Group by topic", grouped, { grouped = !grouped })
-            if (dupes > 0) ActionChip("Close $dupes duplicates", { state.announce("${browser.closeDuplicates()} duplicate tabs closed") }, icon = Icons.Filled.CopyAll)
-            ActionChip("Archive idle tabs", {
-                val n = browser.archiveInactive()
-                state.announce(if (n == 0) "No tabs have been idle for 2 hours" else "$n idle tabs archived")
-            }, icon = Icons.Filled.Archive)
-            ActionChip("Save as workspace", {
-                val links = browser.currentLinks()
-                if (links.isEmpty()) state.announce("Open some pages first")
-                else {
-                    val topic = allKw.entries.maxByOrNull { it.value }?.key?.replaceFirstChar(Char::uppercase) ?: "Research"
-                    state.store.upsertWorkspace(Workspace(NexusStore.newId(), "$topic session", "", links, "", System.currentTimeMillis()))
-                    state.announce("Saved ${links.size} tabs as a workspace")
-                }
-            }, icon = Icons.Filled.Folder)
-            ActionChip("Close all", { browser.closeAll(); state.toBrowser() }, icon = Icons.Filled.Close)
+            ActionChip(if (dupes > 0) "Tidy up ($dupes duplicates)" else "Tidy up", {
+                val closed = browser.closeDuplicates()
+                val archivedNow = browser.archiveInactive()
+                state.announce(
+                    if (closed + archivedNow == 0) "Nothing to tidy: no duplicates or tabs idle for 2 hours"
+                    else "Closed $closed duplicates and archived $archivedNow idle tabs",
+                )
+            }, icon = Icons.Filled.CleaningServices)
         }
         LazyColumn(Modifier.fillMaxSize()) {
             groups.forEach { (name, list) ->

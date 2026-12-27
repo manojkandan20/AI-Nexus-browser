@@ -64,6 +64,7 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
     var showAssistant by mutableStateOf(false)
     var showMenu by mutableStateOf(false)
     var showFind by mutableStateOf(false)
+    var showModePicker by mutableStateOf(false)
     var predictions by mutableStateOf<List<Suggestion>>(emptyList())
     var ant by mutableStateOf<AntState>(AntState.Idle)
     /** One-line status read out by TalkBack (rendered in a polite live region). */
@@ -82,8 +83,9 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
         }
     }
 
-    fun open(s: Screen) { showMenu = false; showAssistant = false; stack.add(s) }
+    fun open(s: Screen) { showMenu = false; showAssistant = false; showModePicker = false; stack.add(s) }
     fun back(): Boolean {
+        if (showModePicker) { showModePicker = false; return true }
         if (showAssistant) { showAssistant = false; return true }
         if (showMenu) { showMenu = false; return true }
         if (showFind) { showFind = false; browser.find(""); return true }

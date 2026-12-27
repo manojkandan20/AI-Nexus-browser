@@ -2,6 +2,19 @@ package com.manoj.nexus.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.manoj.nexus.designsystem.NexusIconButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -68,7 +81,15 @@ private val EXAMPLES = listOf(
     "Learn the basics of AI agents",
 )
 
-/** The adaptive home page (feature 14 of the experiments): it changes with the mode and the mood. */
+/**
+ * Home (new tab). Information architecture, top to bottom, one job per block:
+ *   1. Greeting and the current mode (tap to change)
+ *   2. The goal box: the one primary action
+ *   3. Continue: things you left unfinished (only when there are some)
+ *   4. Shortcuts: your most visited sites
+ *   5. For this mode: four tools, each with one line on what it does
+ * Focus mood hides 3 to 5.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomePage(state: AppState) {
@@ -76,6 +97,7 @@ fun HomePage(state: AppState) {
     val sp = Nexus.spacing
     var goal by remember { mutableStateOf("") }
     val focus = s.mood == Mood.Focus
+    fun go() { if (goal.isNotBlank()) state.open(Screen.Agent(goal.trim())) }
 
     Column(
         Modifier
@@ -84,16 +106,29 @@ fun HomePage(state: AppState) {
             .padding(horizontal = sp.gutter, vertical = sp.lg)
             .readingWidth(),
     ) {
-        Text(greeting(), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text("Don't just browse. Achieve.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-        Spacer(Modifier.height(sp.lg))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sp.sm)) {
-            NexusMode.entries.forEach { m -> NexusChip(m.label, selected = s.mode == m, onClick = { s.mode = m }) }
+        // 1. Greeting + mode
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(greeting(), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text("Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Surface(
+                onClick = { state.showModePicker = true },
+                shape = RoundedCornerShape(Nexus.radii.pill),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .heightIn(min = Nexus.sizes.touchTarget)
+                    .semantics { contentDescription = "${s.mode.label} mode. Change mode and mood" },
+            ) {
+                Row(Modifier.padding(horizontal = sp.md), verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.mode.label, style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                }
+            }
         }
-        Text(s.mode.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = sp.xs))
 
-        // Intent engine entry point
+        // 2. Goal box
         Spacer(Modifier.height(sp.xl))
         NexusCard {
             Text("What do you want to achieve?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -101,68 +136,97 @@ fun HomePage(state: AppState) {
             OutlinedTextField(
                 value = goal,
                 onValueChange = { goal = it },
-                label = { Text("Describe your goal") },
-                minLines = 2,
+                placeholder = { Text("Describe a goal, like planning a trip") },
+                maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { if (goal.isNotBlank()) state.open(Screen.Agent(goal)) }),
+                keyboardActions = KeyboardActions(onGo = { go() }),
+                trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, "Plan it with Nexus", { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
                 shape = RoundedCornerShape(Nexus.radii.md),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(sp.md))
-            NexusPrimaryButton("Plan it with Nexus", { state.open(Screen.Agent(goal)) }, icon = Icons.Filled.AutoAwesome, enabled = goal.isNotBlank())
-            if (!focus) {
-                Spacer(Modifier.height(sp.md))
-                Text("Try", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(sp.xs))
+            if (goal.isBlank() && !focus) {
+                Spacer(Modifier.height(sp.sm))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm)) {
-                    EXAMPLES.forEach { e -> ActionChip(e, { goal = e }) }
+                    EXAMPLES.take(2).forEach { e -> ActionChip(e, { goal = e }) }
+                }
+            }
+            if (!state.aiOn) {
+                Spacer(Modifier.height(sp.sm))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Running on your phone only.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    com.manoj.nexus.designsystem.NexusTextButton("Add AI key", { state.open(Screen.Settings) })
                 }
             }
         }
 
-        if (!state.aiOn && !focus) {
-            Spacer(Modifier.height(sp.md))
-            InfoBanner(
-                "AI features are running on your phone only. Add an AI key in Settings for full plans, summaries and research.",
-                actionLabel = "Settings",
-                onAction = { state.open(Screen.Settings) },
-            )
-        }
+        if (!focus) {
+            // 3. Continue
+            if (s.ambientSuggestions) Briefing(state)
 
-        if (s.ambientSuggestions && !focus) Briefing(state)
+            // 4. Shortcuts
+            val top = remember(state.store.history.size, state.store.bookmarks.size) {
+                (state.store.bookmarks.map { hostOf(it.url) to it.url } +
+                    state.store.history.take(500).groupBy { hostOf(it.url) }.filterKeys { it.isNotBlank() }
+                        .entries.sortedByDescending { it.value.size }.map { it.key to it.value.first().url })
+                    .distinctBy { it.first }.filter { it.first.isNotBlank() }.take(8)
+            }
+            if (top.isNotEmpty()) {
+                SectionHeader("Shortcuts")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm), maxItemsInEachRow = 4) {
+                    top.forEach { (host, url) -> ShortcutTile(host) { state.go(url) } }
+                }
+            }
 
-        SectionHeader("Tools for ${s.mode.label}")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm)) {
-            toolsFor(s.mode).forEach { (label, icon, screen) -> ActionChip(label, { state.open(screen) }, icon = icon) }
-        }
-
-        val top = remember(state.store.history.size) {
-            state.store.history.take(500).groupBy { hostOf(it.url) }.filterKeys { it.isNotBlank() }
-                .entries.sortedByDescending { it.value.size }.take(6).map { it.key to it.value.first().url }
-        }
-        if (top.isNotEmpty() && !focus) {
-            SectionHeader("Your frequent sites")
-            top.forEach { (host, url) -> NexusListRow(title = host, icon = Icons.Filled.History, onClick = { state.go(url) }) }
+            // 5. Tools for the mode
+            SectionHeader("For ${s.mode.label.lowercase()}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm), maxItemsInEachRow = 2) {
+                toolsFor(s.mode).take(4).forEach { t -> ToolCard(t, Modifier.weight(1f)) { state.open(t.screen) } }
+            }
         }
         Spacer(Modifier.height(sp.xxl))
     }
 }
 
-private data class Tool(val label: String, val icon: ImageVector, val screen: Screen)
+@Composable
+private fun ShortcutTile(host: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, color = androidx.compose.ui.graphics.Color.Transparent, shape = RoundedCornerShape(Nexus.radii.md), modifier = Modifier.width(76.dp).semantics { contentDescription = "Open $host" }) {
+        Column(Modifier.padding(vertical = Nexus.spacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = RoundedCornerShape(Nexus.radii.pill), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(Nexus.sizes.touchTarget)) {
+                Box(contentAlignment = Alignment.Center) { Text(host.take(1).uppercase(), style = MaterialTheme.typography.titleMedium) }
+            }
+            Spacer(Modifier.height(Nexus.spacing.xs))
+            Text(host.substringBefore('.'), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun ToolCard(tool: Tool, modifier: Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(Nexus.radii.lg), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.heightIn(min = 104.dp)) {
+        Column(Modifier.padding(Nexus.spacing.md)) {
+            Icon(tool.icon, contentDescription = null, tint = Nexus.extra.aiAccent)
+            Spacer(Modifier.height(Nexus.spacing.sm))
+            Text(tool.label, style = MaterialTheme.typography.titleSmall)
+            Text(tool.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+private data class Tool(val label: String, val icon: ImageVector, val screen: Screen, val description: String = "")
 
 private fun toolsFor(mode: NexusMode): List<Tool> {
     val all = mapOf(
-        "agent" to Tool("Task agent", Icons.Filled.TravelExplore, Screen.Agent()),
-        "graph" to Tool("Knowledge map", Icons.Filled.AccountTree, Screen.Graph),
-        "time" to Tool("Time travel", Icons.Filled.Timeline, Screen.TimeTravel),
-        "work" to Tool("Workspaces", Icons.Filled.Folder, Screen.Workspaces),
-        "sim" to Tool("Future simulator", Icons.Filled.Science, Screen.Simulator),
-        "shop" to Tool("Price watch", Icons.Filled.ShoppingCart, Screen.Shopping),
-        "twin" to Tool("My memory", Icons.Filled.Psychology, Screen.Twin),
-        "marks" to Tool("Bookmarks", Icons.Filled.Bookmarks, Screen.Bookmarks),
-        "clip" to Tool("Smart clipboard", Icons.Filled.ContentPaste, Screen.Clipboard),
-        "learn" to Tool("Learning companion", Icons.Filled.School, Screen.Learn),
-        "ideas" to Tool("Idea studio", Icons.Filled.Lightbulb, Screen.Agent("Give me fresh ideas inspired by what I've been browsing")),
+        "agent" to Tool("Task agent", Icons.Filled.TravelExplore, Screen.Agent(), "Plans and researches a goal"),
+        "graph" to Tool("Knowledge map", Icons.Filled.AccountTree, Screen.Graph, "How your topics connect"),
+        "time" to Tool("Time travel", Icons.Filled.Timeline, Screen.TimeTravel, "Find and restore past research"),
+        "work" to Tool("Workspaces", Icons.Filled.Folder, Screen.Workspaces, "Research saved by topic"),
+        "sim" to Tool("Future simulator", Icons.Filled.Science, Screen.Simulator, "Compare options over time"),
+        "shop" to Tool("Price watch", Icons.Filled.ShoppingCart, Screen.Shopping, "Track product prices"),
+        "twin" to Tool("My memory", Icons.Filled.Psychology, Screen.Twin, "What Nexus remembers"),
+        "marks" to Tool("Bookmarks", Icons.Filled.Bookmarks, Screen.Bookmarks, "Pages you saved"),
+        "clip" to Tool("Clipboard", Icons.Filled.ContentPaste, Screen.Clipboard, "Snippets and links"),
+        "learn" to Tool("Learning companion", Icons.Filled.School, Screen.Learn, "Quizzes from any page"),
+        "ideas" to Tool("Idea studio", Icons.Filled.Lightbulb, Screen.Agent("Give me fresh ideas inspired by what I've been browsing"), "Ideas from your browsing"),
     )
     val keys = when (mode) {
         NexusMode.Explore -> listOf("agent", "graph", "time", "shop", "marks")
@@ -197,7 +261,7 @@ private fun Briefing(state: AppState) {
         }
     }
     if (items.isEmpty()) return
-    SectionHeader("Your briefing")
+    SectionHeader("Continue")
     NexusCard {
         items.forEach { (label, icon, action) ->
             NexusListRow(title = label, icon = icon, onClick = action, trailing = {

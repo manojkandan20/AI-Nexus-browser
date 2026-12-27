@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -35,7 +36,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -77,6 +79,7 @@ import com.manoj.nexus.designsystem.NexusIconButton
 import com.manoj.nexus.ui.screens.AssistantSheet
 import com.manoj.nexus.ui.screens.LensSheet
 import com.manoj.nexus.ui.screens.MenuSheet
+import com.manoj.nexus.ui.screens.ModeMoodSheet
 
 @Composable
 fun BrowserScreen(state: AppState) {
@@ -142,6 +145,7 @@ fun BrowserScreen(state: AppState) {
 
     if (state.showAssistant) AssistantSheet(state)
     if (state.showMenu) MenuSheet(state)
+    if (state.showModePicker) ModeMoodSheet(state)
     browser.longPress?.let { LensSheet(state, it) }
 }
 
@@ -314,6 +318,11 @@ private fun FindBar(state: AppState) {
     }
 }
 
+/**
+ * Toolbar, five slots in a fixed order (IA: primary navigation):
+ * Back · Home · Nexus (AI, centre, emphasised) · Tabs · Menu.
+ * Forward and page actions live in the menu's "This page" group.
+ */
 @Composable
 private fun BottomBar(state: AppState) {
     val tab = state.browser.active
@@ -326,10 +335,30 @@ private fun BottomBar(state: AppState) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { state.back() }, enabled = tab != null && (tab.canGoBack || !tab.isHome))
-            NexusIconButton(Icons.AutoMirrored.Filled.ArrowForward, "Forward", { state.browser.forward() }, enabled = tab?.canGoForward == true)
+            NexusIconButton(Icons.Filled.Home, "Home", { state.toBrowser(); state.browser.goHome() }, enabled = tab != null && !tab.isHome)
+            NexusButton { state.showAssistant = true }
             TabsButton(count = state.browser.tabs.size) { state.open(Screen.Tabs) }
-            NexusIconButton(Icons.Filled.AutoAwesome, "Nexus assistant for this page", { state.showAssistant = true }, tint = Nexus.extra.aiAccent)
-            NexusIconButton(Icons.Filled.MoreVert, "More tools", { state.showMenu = true })
+            NexusIconButton(Icons.Filled.Menu, "Menu", { state.showMenu = true })
+        }
+    }
+}
+
+/** The centre AI button: larger, filled with the AI accent, so the main action is obvious. */
+@Composable
+private fun NexusButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(Nexus.radii.pill),
+        color = Nexus.extra.aiAccent,
+        contentColor = Nexus.extra.onAiAccent,
+        modifier = Modifier
+            .height(Nexus.sizes.touchTarget)
+            .semantics { contentDescription = "Nexus AI" },
+    ) {
+        Row(Modifier.padding(horizontal = Nexus.spacing.lg), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(Nexus.sizes.iconSm))
+            Spacer(Modifier.width(Nexus.spacing.xs))
+            Text("Nexus", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
