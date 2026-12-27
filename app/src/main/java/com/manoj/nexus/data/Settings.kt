@@ -44,6 +44,8 @@ class SettingsStore(context: Context) {
     var simplifiedUi by boolPref("simplified_ui", false)
     var dyslexiaReading by boolPref("dyslexia_reading", false)
     var webTextZoom by intPref("web_zoom", 100)
+    /** 13. Information density: 1 light, 2 balanced, 3 full. */
+    var density by intPref("density", 2)
     var forceDarkPages by boolPref("force_dark_pages", false)
     var desktopMode by boolPref("desktop_mode", false)
     var blockThirdPartyCookies by boolPref("block_3p_cookies", true)

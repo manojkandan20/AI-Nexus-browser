@@ -80,6 +80,17 @@ def shot(name, expect=None):
             failures.append(f"Step '{name}': expected '{expect}' on screen")
     report.append(f"{n:02d} {name}: {'running' if ok else 'CRASHED'}" + ("" if expect is None else f", '{expect}' {'shown' if seen else 'MISSING'}"))
 
+def tap_scroll(label, exact=False, wait=2, required=True, swipes=10):
+    """Scrolls down until the label shows, then taps it."""
+    for _ in range(swipes):
+        if find(label, exact):
+            return tap(label, exact, wait, required)
+        adb("shell", "input", "swipe", "540", "1900", "540", "900", "250")
+        time.sleep(0.8)
+    if required:
+        failures.append(f"Could not find '{label}' after scrolling")
+    return False
+
 def back(times=1):
     for _ in range(times):
         key("KEYCODE_BACK")
@@ -102,7 +113,7 @@ start()
 # 1. First run
 shot("welcome", "Welcome to AI Nexus")
 tap("Get started", wait=2)
-shot("home", "What do you want to know")
+shot("home", "What would you like to achieve today")
 
 # 2. The ant and today's discovery
 tap("Nexus the ant says", wait=1)
@@ -122,13 +133,29 @@ time.sleep(1)
 shot("search-lens-compare", "Classic results")
 back()
 
-# 4. Plan a goal (agent + ant)
+# 4. Start a project: the Intent Navigator builds a goal workspace
 start()
-tap("Plan", wait=1)
+tap("Project", exact=True, wait=1)
 tap("A goal, like", wait=1)
-type_text("plan a weekend trip to goa")
-tap("Plan it with Nexus", exact=True, wait=4)
+type_text("start a vegetarian restaurant in Chennai")
+tap("Create the project", exact=True, wait=3)
+shot("goal-overview", "Next step")
+tap("Checklist", exact=True, wait=1.5)
+shot("goal-checklist", "Add a step")
+tap("Budget", exact=True, wait=1.5)
+shot("goal-budget", "Total")
+tap("Overview", exact=True, wait=1.5)
+tap("Plan with the agent", wait=3)
 shot("agent-plan", "Task agent")
+back()
+
+# 4b. Research from the home box
+start()
+tap("Research", exact=True, wait=1)
+tap("Investigate a topic", wait=1)
+type_text("best ai browser innovations")
+tap("Start the investigation", exact=True, wait=3)
+shot("investigator", "Research plan")
 back()
 
 # 3b. Search from the address bar goes to Nexus Search too
@@ -173,10 +200,61 @@ tap("Reader", wait=3, required=False)
 shot("reader")
 back(2)
 
+# 9a. Every module from the All modules hub (the information architecture)
+MODULES = [
+    ("Goal manager", "I want to"), ("Skills", "Find UX jobs"), ("Focus guardian", "What are you focusing on"),
+    ("Research investigator", "Research plan"), ("Visual canvas", "Visual canvas"), ("Change intelligence", "Change intelligence"),
+    ("Decision lab", "Your numbers"), ("Future simulator", "Years you"), ("Confidence meter", "Confidence"),
+    ("Opportunity radar", "What to watch"), ("Knowledge universe", "Knowledge"), ("Time machine", "Ask your past research"),
+    ("Learning journey", "What do you want to learn"), ("Digital twin", "Your digital twin"), ("Collaboration room", "New room"),
+    ("Continue on another device", "Send a goal"), ("Accessibility companion", "Quick profiles"), ("Smart form navigator", "form"),
+    ("Adaptive page", "Nothing to transform yet"),
+]
+for title, expect in MODULES:
+    start()
+    if not tap_scroll("All modules", exact=True, wait=2):
+        continue
+    if tap_scroll(title, exact=True, wait=2.5):
+        shot("module-" + title.lower().replace(" ", "-"), expect)
+
+# 9b. Deeper checks of new modules
+# Skill: run the starter skill to its first checkpoint (reads pages in the background)
+start(); tap_scroll("All modules", exact=True); tap_scroll("Skills", exact=True)
+tap("Find UX jobs", wait=2)
+tap_scroll("Fill {input} with", wait=1)
+type_text("senior")
+tap_scroll("Run skill", exact=True, wait=12)
+shot("skill-run", "Searched")
+
+# Room: create a room, add an option and vote on it
+start(); tap_scroll("All modules", exact=True); tap_scroll("Collaboration room", exact=True)
+tap("New room", wait=1); type_text("Competitor review"); tap("Create room", exact=True, wait=2)
+tap_scroll("Add an option", wait=1); type_text("Option A"); tap("Add option", exact=True, wait=1.5)
+tap("Vote for Option A", exact=True, wait=1.5, required=False)
+shot("room-vote", "Record decision")
+
+# Form navigator on a real form, and a page watch
+start()
+tap("Address and search", wait=1); type_text("https://httpbin.org/forms/post"); key("KEYCODE_ENTER"); time.sleep(7)
+tap("Nexus AI", wait=2)
+tap_scroll("Help me fill this form", wait=4)
+shot("form-guide", "fields in")
+back()
+tap("Nexus AI", wait=2)
+tap_scroll("Watch for changes", wait=2)
+tap_scroll("Start watching", exact=True, wait=5)
+shot("watch-added", "Watching")
+back()
+
+# What-if lab outcomes
+start(); tap_scroll("All modules", exact=True); tap_scroll("Decision lab", exact=True)
+adb("shell", "input", "swipe", "540", "1900", "540", "500", "300"); time.sleep(1)
+shot("what-if-outcomes", "Outcomes")
+
 # 9. Dark theme
 adb("shell", "cmd", "uimode", "night", "yes")
 start()
-shot("home-dark", "What do you want to know")
+shot("home-dark", "What would you like to achieve today")
 adb("shell", "cmd", "uimode", "night", "no")
 
 # 10. Large text (accessibility)

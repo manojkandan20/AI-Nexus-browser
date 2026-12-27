@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> intent.dataString?.let { state.go(it, newTab = true) }
             Intent.ACTION_WEB_SEARCH -> intent.getStringExtra("query")?.let { state.go(it, newTab = true) }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { text ->
+                // A task handed over from another device opens the hand-off screen to import it.
+                if (text.contains(com.manoj.nexus.ai.Handoff.HEADER)) { state.open(com.manoj.nexus.ui.Screen.Handoff(text)); return }
                 state.store.addClip(text, "Shared")
                 val url = Regex("https?://\\S+").find(text)?.value
                 state.go(url ?: text, newTab = true)

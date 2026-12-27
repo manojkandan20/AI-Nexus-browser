@@ -75,7 +75,7 @@ class BrowserController(
     /** Called when a page finishes and has been read. The app uses it for predictions and the twin. */
     var onPageRead: ((BrowserTab, PageInfo) -> Unit)? = null
 
-    private val sessionId = System.currentTimeMillis()
+    val sessionId = System.currentTimeMillis()
     private var nextTabId = 1L
 
     val active: BrowserTab? get() = tabs.firstOrNull { it.id == activeId }
@@ -224,7 +224,16 @@ class BrowserController(
         }
     }
 
+    private var lastDark = false
+
+    /** Re-applies text size and reading styles to every open tab after a settings change. */
+    fun applySettings() {
+        tabs.forEach { it.webView?.settings?.textZoom = settings.webTextZoom }
+        applyReadingStyle(lastDark)
+    }
+
     fun applyReadingStyle(dark: Boolean) {
+        lastDark = dark
         val s = settings
         val script = PageScripts.readingStyle(s.dyslexiaReading, s.highContrast, dark, s.simplifiedUi)
         tabs.forEach { it.webView?.evaluateJavascript(script, null) }

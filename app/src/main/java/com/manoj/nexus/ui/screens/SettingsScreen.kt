@@ -186,7 +186,7 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.About -> {
-                    Text("AI Nexus Browser 0.4 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
+                    Text("AI Nexus Browser 0.5 · Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium)
                     Text("Built with the Nexus Design System: 4dp spacing grid, 48dp touch targets, WCAG-checked colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -247,6 +247,6 @@ private fun summary(state: AppState, sec: SettingsSection): String {
         ).joinToString(" · ")
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.4"
+        SettingsSection.About -> "Version 0.5"
     }
 }

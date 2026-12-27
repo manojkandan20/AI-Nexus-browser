@@ -19,6 +19,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -160,7 +166,9 @@ fun AssistantSheet(state: AppState) {
             }
             if (tab == null || tab.isHome) {
                 SheetGroup("Start")
+                SheetRow(Icons.Filled.Flag, "Start a goal", "A workspace that remembers your progress") { state.open(Screen.Goals) }
                 SheetRow(Icons.Filled.TravelExplore, "Start a task", "Describe a goal; Nexus plans and researches it") { state.open(Screen.Agent()) }
+                SheetRow(Icons.Filled.Science, "Decide something", "What-if lab, ownership cost, confidence") { state.open(Screen.DecisionLab(0)) }
                 if (state.researchText.isNotBlank()) SheetRow(Icons.Filled.Search, "Latest research", state.researchGoal.ifBlank { "What the ant found" }) { state.open(Screen.Research) }
                 SheetRow(Icons.Filled.Psychology, "Ask my memory", "Find something you saw or saved before") { state.open(Screen.Twin) }
                 SheetRow(Icons.Filled.Timeline, "Search my history", "\"The laptop I looked at last month\"") { state.open(Screen.TimeTravel) }
@@ -171,16 +179,22 @@ fun AssistantSheet(state: AppState) {
                 SheetRow(Icons.Filled.FormatListNumbered, "Step-by-step", "Turn a how-to into numbered steps") { state.open(Screen.Reader(ReaderView.Steps)) }
                 SheetRow(Icons.Filled.Spellcheck, "Simple language", "Plain words, short sentences") { state.open(Screen.Reader(ReaderView.Simple)) }
                 SheetRow(Icons.Filled.Translate, "Translate", "Read it in your language") { state.open(Screen.Reader(ReaderView.Translate)) }
+                SheetRow(Icons.Filled.AutoFixHigh, "Adapt this page", "Reshape it for your goal: compare, big cards, voice") { state.open(Screen.Reader(ReaderView.Adapt)) }
                 if (state.speaking) SheetRow(Icons.Filled.Stop, "Stop reading aloud", null) { state.stopSpeaking() }
                 else SheetRow(Icons.AutoMirrored.Filled.VolumeUp, "Read aloud", "Listen to the page") { page?.let { state.speak(it.title + ". " + it.text) } }
                 SheetGroup("Check")
                 SheetRow(Icons.Filled.VerifiedUser, "Can I trust this?", "Sources, bias signals and a fact-check") { detail = "trust" }
-                SheetRow(Icons.AutoMirrored.Filled.CompareArrows, "Compare with my tabs", "Find where your open pages disagree") { state.open(Screen.Research) }
+                SheetRow(Icons.AutoMirrored.Filled.CompareArrows, "Compare with my tabs", "Find where your open pages disagree") { state.open(Screen.Investigator(page?.title ?: "")) }
+                SheetRow(Icons.Filled.Speed, "Confidence meter", "Reliability, freshness, agreement and gaps") { state.open(Screen.DecisionLab(2)) }
+                SheetRow(Icons.AutoMirrored.Filled.Assignment, "Help me fill this form", "Each field explained, in five steps or fewer") { state.open(Screen.FormGuide) }
                 SheetGroup("Ask and learn")
                 SheetRow(Icons.Filled.QuestionAnswer, "Ask about this page", "Questions, or explain the text you selected") { detail = "ask" }
                 SheetRow(Icons.Filled.School, "Quiz and flashcards", "Practise what you just read") { state.open(Screen.Learn) }
                 SheetGroup("Keep")
                 SheetRow(Icons.Filled.BookmarkAdd, "Save", "Bookmark, add to a workspace or remember it") { detail = "save" }
+                SheetRow(Icons.Filled.Flag, "Add to a goal", "Keep this page with one of your goals") { state.open(Screen.Goals) }
+                SheetRow(Icons.Filled.NotificationsActive, "Watch for changes", "Prices, jobs, policies, announcements") { state.open(Screen.Watches) }
+                SheetRow(Icons.Filled.Dashboard, "Put on a canvas", "Combine with pictures and notes") { state.open(Screen.Canvases) }
                 SheetGroup("Reading comfort")
                 FlowRow(
                     Modifier.padding(horizontal = Nexus.spacing.gutter),
@@ -374,21 +388,18 @@ fun MenuSheet(state: AppState) {
                 }
             }
 
-            SheetGroup("Do more with Nexus")
-            SheetRow(Icons.Filled.TravelExplore, "Task agent", "Plan and research a goal for you") { state.open(Screen.Agent()) }
-            SheetRow(Icons.Filled.Science, "Future simulator", "Compare options like buy or rent over time") { state.open(Screen.Simulator) }
-            SheetRow(Icons.Filled.ShoppingCart, "Price watch", "Prices of products you've looked at", trailing = store.prices.map { it.url }.distinct().size.takeIf { it > 0 }?.toString()) { state.open(Screen.Shopping) }
-            SheetRow(Icons.Filled.School, "Learning companion", "Lessons, quizzes and flashcards") { state.open(Screen.Learn) }
+            // The same groups and names as the All modules hub and the home page (one information architecture).
+            com.manoj.nexus.ui.screens.MODULE_GROUPS.forEach { g ->
+                SheetGroup(g.title)
+                g.modules.forEach { m -> SheetRow(m.icon, m.title, m.line) { state.open(m.screen) } }
+            }
 
             SheetGroup("Library")
-            SheetRow(Icons.Filled.Timeline, "History and time travel", "Search, sessions and page versions") { state.open(Screen.TimeTravel) }
+            SheetRow(Icons.Filled.Timeline, "History and page versions", "Search, sessions and how pages changed") { state.open(Screen.TimeTravel) }
             SheetRow(Icons.Filled.Bookmarks, "Bookmarks", null, trailing = store.bookmarks.size.takeIf { it > 0 }?.toString()) { state.open(Screen.Bookmarks) }
             SheetRow(Icons.Filled.Folder, "Workspaces", "Research saved by topic", trailing = store.workspaces.count { !it.done }.takeIf { it > 0 }?.toString()) { state.open(Screen.Workspaces) }
-            SheetRow(Icons.Filled.AccountTree, "Knowledge map", "How the topics you read connect") { state.open(Screen.Graph) }
+            SheetRow(Icons.Filled.ShoppingCart, "Price watch", "Prices of products you've looked at", trailing = store.prices.map { it.url }.distinct().size.takeIf { it > 0 }?.toString()) { state.open(Screen.Shopping) }
             SheetRow(Icons.Filled.ContentPaste, "Clipboard", "Text and links you've saved") { state.open(Screen.Clipboard) }
-
-            SheetGroup("You")
-            SheetRow(Icons.Filled.Psychology, "My memory", "What Nexus knows about you, and what it forgets") { state.open(Screen.Twin) }
             SheetRow(Icons.Filled.Tune, "Mode and mood", "${s.mode.label} mode · ${s.mood.label} mood") { state.showMenu = false; state.showModePicker = true }
 
             NexusDivider()

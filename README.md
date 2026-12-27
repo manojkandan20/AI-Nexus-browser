@@ -8,6 +8,27 @@ An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
 
+## What's new in 0.5: the AI Life Workspace
+
+*Beyond browsing. From intent to achievement.* All 20 concepts from the 2027–2030 plan, organised into six groups that are the same on the home page, in the menu and in **All modules**:
+
+| Group | Modules |
+|---|---|
+| Achieve | Goal manager (Intent Navigator), Skills (Skill Creator), Focus guardian |
+| Research | Research investigator, Nexus Search, Visual canvas, Change intelligence |
+| Decide | Decision lab (What-if), Future simulator (ownership cost), Confidence meter |
+| Know | Opportunity radar, Knowledge universe, Time machine and Browsing replay, Learning journey, Digital twin |
+| Together | Collaboration room, Continue on another device |
+| Comfort | Accessibility companion, Smart form navigator, Adaptive page |
+
+Home: "What would you like to achieve today?" with Ask, Research or Project; active goals; suggestions; continue your journey; the eight main modules.
+
+How the hard parts are handled:
+- **Works without AI.** Every module has an on-device version: confidence scoring, what-if maths, journeys and replays, claim labels (fact, opinion, advertising, unverified), form guidance, change explanations and the canvas colour palette. AI (your Anthropic key) adds research, reports and picture understanding.
+- **Human approval.** Skills stop at checkpoints and never sign in, buy, send or submit. The form navigator never reads or saves passwords or ID numbers, and never submits.
+- **Not yet possible without a server:** live shared browsing and voice in rooms, and live sync between signed-in devices. Rooms and tasks are shared as a message the other person imports instead.
+- **Tests.** `app/src/test` has unit tests for all module logic (run on every push), and `scripts/e2e.py` opens every module on an emulator.
+
 ## What's new in 0.4
 
 - **Nexus Search, a new way to search.** Ask a question and get the answer first, with the sites it came from. Change the lens (Answer, Explain, Compare, Shop, Learn, Nearby, Fact-check, Latest) to reframe it, or ask a follow-up. Classic results stay one tap away. Without an AI key, the same page shows refinements and matches from your own history and memory.

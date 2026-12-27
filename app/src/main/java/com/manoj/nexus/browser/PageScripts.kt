@@ -85,4 +85,65 @@ object PageScripts {
 })();
 """.trimIndent()
     }
+
+    /**
+     * 14. Lists the page's form fields, one per line: id, label, type, required (1/0), options (a|b), current value.
+     * Values of password and other sensitive fields are never read.
+     */
+    val FORM_FIELDS = """
+(function() {
+  try {
+    var out = []; var els = document.querySelectorAll('input,select,textarea');
+    for (var i = 0; i < els.length && out.length < 120; i++) {
+      var e = els[i]; var type = (e.tagName === 'INPUT' ? (e.type || 'text') : e.tagName.toLowerCase());
+      if (['hidden','submit','button','reset','image'].indexOf(type) >= 0) continue;
+      var r = e.getBoundingClientRect(); if (r.width === 0 && r.height === 0) continue;
+      var id = e.id || e.name || ('nexus-field-' + i); if (!e.id && !e.name) e.setAttribute('data-nexus-id', id);
+      var label = '';
+      if (e.id) { var l = document.querySelector('label[for="' + e.id.replace(/"/g, '') + '"]'); if (l) label = l.innerText; }
+      if (!label && e.closest('label')) label = e.closest('label').innerText;
+      if (!label) label = e.getAttribute('aria-label') || e.placeholder || e.name || '';
+      var opts = [];
+      if (e.tagName === 'SELECT') { for (var j = 0; j < e.options.length && j < 12; j++) opts.push(e.options[j].text.trim()); }
+      var sensitive = type === 'password' || /pass|otp|cvv|cvc|card|pin|aadhaar|pan|ssn|captcha/i.test(id + ' ' + label);
+      var val = sensitive ? '' : (type === 'checkbox' || type === 'radio' ? (e.checked ? 'yes' : '') : (e.value || ''));
+      out.push([id, label.replace(/\s+/g, ' ').trim().slice(0, 120), type, (e.required || e.getAttribute('aria-required') === 'true') ? '1' : '0', opts.join('|'), val.slice(0, 200)].join('\t'));
+    }
+    return out.join('\n');
+  } catch (err) { return ''; }
+})();
+""".trimIndent()
+
+    /** Puts one value into one field and fires the page's input events. It never submits the form. */
+    fun fillField(id: String, value: String): String {
+        val q = org.json.JSONObject.quote(id); val v = org.json.JSONObject.quote(value)
+        return """
+(function() {
+  var id = $q; var v = $v;
+  var e = document.getElementById(id) || document.querySelector('[name="' + id.replace(/"/g, '') + '"]') || document.querySelector('[data-nexus-id="' + id.replace(/"/g, '') + '"]');
+  if (!e || e.type === 'password') return 'missing';
+  e.scrollIntoView({block: 'center'}); e.focus();
+  if (e.tagName === 'SELECT') { for (var i = 0; i < e.options.length; i++) { if (e.options[i].text.trim() === v) e.selectedIndex = i; } }
+  else if (e.type === 'checkbox' || e.type === 'radio') { e.checked = (v === 'yes'); }
+  else { var setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set; setter.call(e, v); }
+  e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true}));
+  return 'ok';
+})();
+""".trimIndent()
+    }
+
+    /** Scrolls to a field and outlines it, so the person can see which one the guide is talking about. */
+    fun highlightField(id: String): String {
+        val q = org.json.JSONObject.quote(id)
+        return """
+(function() {
+  var id = $q;
+  var e = document.getElementById(id) || document.querySelector('[name="' + id.replace(/"/g, '') + '"]') || document.querySelector('[data-nexus-id="' + id.replace(/"/g, '') + '"]');
+  if (!e) return 'missing';
+  e.scrollIntoView({block: 'center'}); e.style.outline = '3px solid #00A3C4'; e.style.outlineOffset = '2px';
+  setTimeout(function(){ e.style.outline = ''; }, 2500);
+  return 'ok';
+})();
+""".trimIndent()
+    }
 }

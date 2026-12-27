@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import com.manoj.nexus.ui.Screen
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -72,11 +74,31 @@ fun TwinScreen(state: AppState) {
     val task = rememberAiTask()
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        NexusTopBar("My memory", onBack = { state.back() }) {
+        NexusTopBar("Digital twin and memory", onBack = { state.back() }) {
             NexusIconButton(Icons.Filled.DeleteForever, "Forget everything", { confirm = true })
         }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = Nexus.spacing.gutter)) {
             item {
+                // 7. Digital twin profile: only what the person types here, and they can switch it off.
+                val t = state.life.twin
+                SectionHeader("Your digital twin")
+                Text("Tell Nexus your preferences once, and searches, plans and recommendations use them. You can edit, switch off or delete it any time.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ToggleRow("Use my digital twin", t.enabled, { state.life.saveTwin(t.copy(enabled = it)) }, supporting = "When off, nothing below is used.")
+                listOf(
+                    Triple("Budget limits", t.budgetLimit) { v: String -> t.copy(budgetLimit = v) },
+                    Triple("Preferred brands", t.brands) { v: String -> t.copy(brands = v) },
+                    Triple("Design preferences", t.design) { v: String -> t.copy(design = v) },
+                    Triple("Learning interests", t.learning) { v: String -> t.copy(learning = v) },
+                    Triple("Travel preferences", t.travel) { v: String -> t.copy(travel = v) },
+                    Triple("Work patterns", t.work) { v: String -> t.copy(work = v) },
+                    Triple("How I decide", t.criteria) { v: String -> t.copy(criteria = v) },
+                ).forEach { (label, value, update) ->
+                    var v by remember(label) { mutableStateOf(value) }
+                    OutlinedTextField(v, { v = it; state.life.saveTwin(update(it)) }, label = { Text(label) }, singleLine = true, enabled = t.enabled, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp))
+                }
+                NexusTextButton("Find five products that match me", { state.open(Screen.Search("5 products that match my preferences" + (if (t.budgetLimit.isNotBlank()) " under ${t.budgetLimit}" else "") + (if (t.brands.isNotBlank()) " from ${t.brands}" else ""))) }, enabled = t.enabled)
+                NexusTextButton("Delete my twin profile", { state.life.saveTwin(com.manoj.nexus.data.TwinProfile(enabled = t.enabled)); state.announce("Profile deleted") })
+                Spacer(Modifier.height(Nexus.spacing.md))
                 InfoBanner("Your memory lives on this phone. It is only sent to the AI when you use an AI feature and learning is on.")
                 ToggleRow(
                     "Learn from my browsing",

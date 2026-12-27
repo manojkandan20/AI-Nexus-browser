@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +64,7 @@ fun GraphScreen(state: AppState) {
     val label = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        NexusTopBar("Knowledge map", onBack = { state.back() })
+        NexusTopBar("Knowledge universe", onBack = { state.back() })
         if (graph.nodes.size < 3) {
             EmptyState("Your map is still small", "Browse a few pages on topics you care about and they'll connect here.")
             return@Column
@@ -104,6 +105,24 @@ fun GraphScreen(state: AppState) {
                     }
                 }
                 Text("Tap a circle, or pick a topic below.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // 4. Unexpected connections between different areas of life, as idea starters.
+                val links = remember(graph) { com.manoj.nexus.ai.Universe.unexpected(graph) }
+                val areas = remember(graph) { graph.nodes.groupBy { com.manoj.nexus.ai.Universe.areaOf(it.id) } }
+                SectionHeader("Areas of your life")
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Nexus.spacing.sm), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Nexus.spacing.sm)) {
+                    areas.entries.sortedByDescending { it.value.size }.forEach { (area, nodes) -> com.manoj.nexus.designsystem.ActionChip("${area.label} · ${nodes.size}", { selected = nodes.first().id }) }
+                }
+                if (links.isNotEmpty()) {
+                    SectionHeader("Unexpected connections")
+                    links.forEach { l ->
+                        com.manoj.nexus.designsystem.NexusListRow("${l.a} + ${l.b}", supporting = l.idea, icon = androidx.compose.material.icons.Icons.Filled.Lightbulb,
+                            onClick = { state.open(com.manoj.nexus.ui.Screen.Search("${l.a} for ${l.b} opportunity")) })
+                    }
+                    com.manoj.nexus.designsystem.NexusTextButton("Ask Nexus for product ideas from these", {
+                        task.run { state.ask("You spot non-obvious opportunities. From these topic links across different areas of someone's life, suggest 3 concrete product or project ideas, each with a one-line why. ${state.twinContext()}",
+                            links.joinToString("\n") { "${it.a} (${it.areaA.label}) <-> ${it.b} (${it.areaB.label})" }) }
+                    })
+                }
                 val gaps = GraphBuilder.gaps(graph)
                 if (gaps.isNotEmpty()) {
                     SectionHeader("Explore next")

@@ -20,6 +20,7 @@ import com.manoj.nexus.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 /** Where the person is. The browser is always at the bottom of the stack. */
@@ -41,10 +42,32 @@ sealed interface Screen {
     data object Clipboard : Screen
     data object Research : Screen
     data class Search(val query: String) : Screen
+    // AI Life Workspace
+    data object Modules : Screen
+    data object Goals : Screen
+    data class GoalDetail(val id: Long) : Screen
+    data class DecisionLab(val tab: Int = 0) : Screen
+    data class Investigator(val question: String = "") : Screen
+    data object Journeys : Screen
+    data class Replay(val sessionId: Long) : Screen
+    data object Radar : Screen
+    data object Watches : Screen
+    data object FormGuide : Screen
+    data object Skills : Screen
+    data class SkillDetail(val id: Long) : Screen
+    data object Canvases : Screen
+    data class CanvasDetail(val id: Long) : Screen
+    data object Rooms : Screen
+    data class RoomDetail(val id: Long) : Screen
+    data object Focus : Screen
+    data object Paths : Screen
+    data class PathDetail(val id: Long) : Screen
+    data object Access : Screen
+    data class Handoff(val incoming: String = "") : Screen
 }
 
 enum class ReaderView(val label: String) {
-    Summary("Summary"), Cards("Visual cards"), Steps("Step-by-step"), Simple("Simple language"), Outline("Outline"), Original("Clean reading"), Translate("Translate")
+    Summary("Summary"), Cards("Visual cards"), Steps("Step-by-step"), Simple("Simple language"), Outline("Outline"), Original("Clean reading"), Translate("Translate"), Adapt("Adapt")
 }
 
 /** The ant mascot's state. It only moves while research is running, and never covers page content. */
@@ -56,6 +79,13 @@ sealed interface AntState {
 
 class AppState(context: Context, val store: NexusStore, val settings: SettingsStore) {
     val appContext: Context = context.applicationContext
+    val life = com.manoj.nexus.data.LifeStore(appContext)
+    /** The focus session running now, if any (19. Focus Guardian). */
+    var focusObjective by mutableStateOf("")
+    var focusEndsAt by mutableStateOf(0L)
+    /** A goal picked for hand-off, and a budget passed to the what-if lab. */
+    var pendingHandoffGoal by mutableStateOf<Long?>(null)
+    var whatIfInvestment by mutableStateOf<Double?>(null)
     val browser = BrowserController(appContext, store, settings)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
@@ -80,6 +110,13 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
         browser.onPageRead = { tab, info ->
             if (settings.predictiveNavigation) {
                 predictions = Predictor.suggest(info.title, info.url, info.text, tab.keywords, store.history)
+            }
+            // 15. A watched page you open is checked straight away, and the change is explained.
+            life.watches.firstOrNull { it.url == info.url && System.currentTimeMillis() - it.lastChecked > 10 * 60_000 }?.let { w ->
+                scope.launch {
+                    val r = com.manoj.nexus.ui.screens.checkWatch(this@AppState, w)
+                    if (r != null && r.changed) announce("Watched page changed: ${r.headline}")
+                }
             }
         }
     }
@@ -125,9 +162,14 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
 
     /** Personal context the person approved, sent with AI requests only when the twin is on. */
     fun twinContext(): String {
-        if (!settings.learnFromBrowsing || store.memory.isEmpty()) return ""
-        return "Things the person chose to share about themselves: " +
-            store.memory.take(20).joinToString("; ") { "${it.kind.label}: ${it.text}" } + "."
+        val t = life.twin
+        val profile = if (!t.enabled) "" else listOf(
+            "budget limit" to t.budgetLimit, "preferred brands" to t.brands, "design taste" to t.design,
+            "learning interests" to t.learning, "travel preferences" to t.travel, "work style" to t.work, "decision criteria" to t.criteria,
+        ).filter { it.second.isNotBlank() }.joinToString("; ") { "${it.first}: ${it.second}" }
+        val mem = if (!settings.learnFromBrowsing || store.memory.isEmpty()) "" else store.memory.take(20).joinToString("; ") { "${it.kind.label}: ${it.text}" }
+        val all = listOf(profile, mem).filter { it.isNotBlank() }.joinToString("; ")
+        return if (all.isBlank()) "" else "Things the person chose to share about themselves: $all."
     }
 
     suspend fun ask(system: String, prompt: String, imageUrl: String? = null): AiResult = ai.complete(system, prompt, imageUrl)

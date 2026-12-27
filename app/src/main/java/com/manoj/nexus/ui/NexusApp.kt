@@ -62,7 +62,7 @@ fun NexusApp(state: AppState) {
     val screen = state.screen
     // "AI is working" drives the theme shift: a request in flight, the ant researching, or an AI screen open.
     val aiActive = AiActivity.running > 0 || state.ant is AntState.Foraging || state.showAssistant ||
-        screen is Screen.Agent || screen is Screen.Search || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
+        screen is Screen.Agent || screen is Screen.Search || screen is Screen.Investigator || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
 
     NexusTheme(dark = dark, highContrast = s.highContrast, reducedMotion = reduced, mode = s.mode, dynamicScheme = dynamic, glass = s.glassTheme, aiActive = aiActive) {
         LaunchedEffect(s.dyslexiaReading, s.highContrast, s.simplifiedUi, dark) { state.browser.applyReadingStyle(dark) }
@@ -96,6 +96,27 @@ fun NexusApp(state: AppState) {
                         Screen.Clipboard -> ClipboardScreen(state)
                         Screen.Research -> ResearchResultsScreen(state)
                         is Screen.Search -> com.manoj.nexus.ui.screens.SearchScreen(state, screen.query)
+                        Screen.Modules -> com.manoj.nexus.ui.screens.ModulesScreen(state)
+                        Screen.Goals -> com.manoj.nexus.ui.screens.GoalsScreen(state)
+                        is Screen.GoalDetail -> com.manoj.nexus.ui.screens.GoalDetailScreen(state, screen.id)
+                        is Screen.DecisionLab -> com.manoj.nexus.ui.screens.DecisionLabScreen(state, screen.tab)
+                        is Screen.Investigator -> com.manoj.nexus.ui.screens.InvestigatorScreen(state, screen.question)
+                        Screen.Journeys -> com.manoj.nexus.ui.screens.JourneysScreen(state)
+                        is Screen.Replay -> com.manoj.nexus.ui.screens.ReplayScreen(state, screen.sessionId)
+                        Screen.Radar -> com.manoj.nexus.ui.screens.RadarScreen(state)
+                        Screen.Watches -> com.manoj.nexus.ui.screens.WatchesScreen(state)
+                        Screen.FormGuide -> com.manoj.nexus.ui.screens.FormGuideScreen(state)
+                        Screen.Skills -> com.manoj.nexus.ui.screens.SkillsScreen(state)
+                        is Screen.SkillDetail -> com.manoj.nexus.ui.screens.SkillDetailScreen(state, screen.id)
+                        Screen.Canvases -> com.manoj.nexus.ui.screens.CanvasesScreen(state)
+                        is Screen.CanvasDetail -> com.manoj.nexus.ui.screens.CanvasDetailScreen(state, screen.id)
+                        Screen.Rooms -> com.manoj.nexus.ui.screens.RoomsScreen(state)
+                        is Screen.RoomDetail -> com.manoj.nexus.ui.screens.RoomDetailScreen(state, screen.id)
+                        Screen.Focus -> com.manoj.nexus.ui.screens.FocusScreen(state)
+                        Screen.Paths -> com.manoj.nexus.ui.screens.PathsScreen(state)
+                        is Screen.PathDetail -> com.manoj.nexus.ui.screens.PathDetailScreen(state, screen.id)
+                        Screen.Access -> com.manoj.nexus.ui.screens.AccessScreen(state)
+                        is Screen.Handoff -> com.manoj.nexus.ui.screens.HandoffScreen(state, screen.incoming)
                     }
                 }
                 // Invisible polite live region: short status lines for TalkBack ("Bookmark added", "3 duplicate tabs closed").

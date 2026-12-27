@@ -27,6 +27,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,13 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
     val dys = state.settings.dyslexiaReading
     val task = rememberAiTask()
     var language by remember { mutableStateOf("Hindi") }
+    // 5. Adaptive website experience: the page reshaped for what you're trying to do.
+    var adapt by remember { mutableStateOf("For my goals") }
+    var voiceIndex by remember { mutableIntStateOf(0) }
+    val goalWords = remember(state.life.goals.size) {
+        (state.life.goals.filter { !it.archived }.map { it.title } + listOf(state.life.twin.criteria, state.life.twin.brands, state.life.twin.budgetLimit))
+            .flatMap { TextTools.contentWords(it) }.filter { it.length > 3 }.toSet()
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         NexusTopBar(page?.title?.ifBlank { "Reader" } ?: "Reader", onBack = { state.back() }) {
@@ -109,12 +117,32 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
                 ReaderView.Outline -> page.headings
                 ReaderView.Original -> page.text.split('\n').filter { it.isNotBlank() }
                 ReaderView.Translate -> emptyList()
+                ReaderView.Adapt -> when (adapt) {
+                    "Minimal comparison" -> TextTools.sentences(page.text).filter { Regex("(₹|rs\\.?|\\$|€|£)\\s?\\d|\\d+\\s?(gb|tb|mah|mp|hz|inch|kg|hours|%)", RegexOption.IGNORE_CASE).containsMatchIn(it) }.take(20)
+                    "Large cards" -> TextTools.summarize(page.text, page.title, 6)
+                    "Voice" -> TextTools.summarize(page.text, page.title, 10)
+                    "Simple navigation" -> page.headings.ifEmpty { TextTools.summarize(page.text, page.title, 6) }
+                    else -> TextTools.sentences(page.text).sortedByDescending { st -> TextTools.contentWords(st).count { it in goalWords } }.take(12)
+                }
             }
         }
 
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = Nexus.spacing.gutter)) {
             item {
                 Spacer(Modifier.height(Nexus.spacing.md))
+                if (view == ReaderView.Adapt) {
+                    Text("Reshape this page for what you're doing. The site isn't changed, only how you see it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(Nexus.spacing.sm))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm), verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                        listOf("For my goals", "Minimal comparison", "Large cards", "Voice", "Simple navigation").forEach { a -> NexusChip(a, adapt == a, { adapt = a; task.clear(); voiceIndex = 0 }) }
+                    }
+                    if (adapt == "For my goals") Text(if (goalWords.isEmpty()) "Add a goal or fill in your Digital Twin to personalise the order." else "Most relevant to your goals first.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = Nexus.spacing.xs))
+                    if (adapt == "Voice") Row(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm), modifier = Modifier.padding(top = Nexus.spacing.sm)) {
+                        NexusPrimaryButton("Read part ${voiceIndex + 1}", { offline.getOrNull(voiceIndex)?.let { state.speak(it) } }, icon = Icons.AutoMirrored.Filled.VolumeUp)
+                        NexusSecondaryButton("Next", { voiceIndex = (voiceIndex + 1).coerceAtMost(offline.lastIndex.coerceAtLeast(0)); offline.getOrNull(voiceIndex)?.let { state.speak(it) } })
+                    }
+                    Spacer(Modifier.height(Nexus.spacing.sm))
+                }
                 if (view != ReaderView.Original && view != ReaderView.Outline) {
                     if (view == ReaderView.Translate) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm), verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
@@ -124,7 +152,7 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
                     }
                     NexusPrimaryButton(
                         when (view) { ReaderView.Translate -> "Translate to $language"; else -> "Transform with AI" },
-                        { task.run { transform(state, view, page.title, page.text, language) } },
+                        { task.run { transform(state, view, page.title, page.text, if (view == ReaderView.Adapt) adapt else language) } },
                         icon = Icons.Filled.AutoAwesome,
                     )
                     Spacer(Modifier.height(Nexus.spacing.sm))
@@ -163,6 +191,13 @@ fun ReaderScreen(state: AppState, initial: ReaderView) {
                             }
                             ReaderView.Outline -> Text(line, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp * scale), modifier = Modifier.semantics { heading() })
                             ReaderView.Summary -> Text("• $line", style = body)
+                            ReaderView.Adapt -> when (adapt) {
+                                "Large cards" -> NexusCard { Text(line, style = body.copy(fontSize = body.fontSize * 1.3f, lineHeight = body.lineHeight * 1.3f)) }
+                                "Minimal comparison" -> Text("• $line", style = body)
+                                "Voice" -> Text("${i + 1}. $line", style = body, color = if (i == voiceIndex) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                "Simple navigation" -> Text(line, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp * scale), modifier = Modifier.semantics { heading() })
+                                else -> SelectionContainer { Text(line, style = body) }
+                            }
                             else -> SelectionContainer { Text(line, style = body) }
                         }
                     }
@@ -180,6 +215,13 @@ private suspend fun transform(state: AppState, view: ReaderView, title: String, 
         ReaderView.Steps -> "Turn this page into a numbered step-by-step guide with what you need first, then the steps, then common mistakes."
         ReaderView.Simple -> "Rewrite this page in plain language for a 12-year-old reader. Short sentences, everyday words, keep every important fact."
         ReaderView.Translate -> "Translate the main content of this page into $language. Keep headings. Do not add commentary."
+        ReaderView.Adapt -> when (language) {
+            "Minimal comparison" -> "Turn this page into a minimal comparison: a short Markdown table of the options or products with the 4 to 6 attributes that matter, then one line on which suits whom."
+            "Large cards" -> "Turn this page into 4 to 6 large visual cards, each with an emoji heading (##) and one short sentence."
+            "Voice" -> "Rewrite this page as a short script to be read aloud: numbered parts of 2 sentences each, no tables or symbols."
+            "Simple navigation" -> "Give this page a simple navigation: a numbered list of its sections with one line each about what's in them."
+            else -> "Reorder this page's information around the reader's goals and preferences: what matters to them first, then the rest, then what to ignore."
+        }
         else -> "Summarise this page."
     }
     return state.ask("You transform web pages for a mobile browser's reader. Use short Markdown. ${state.twinContext()}", "$instruction\n\nTitle: $title\n\n${clip(text)}")

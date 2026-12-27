@@ -49,6 +49,11 @@ import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -62,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,9 +114,14 @@ fun HomePage(state: AppState) {
     val focus = s.mood == Mood.Focus
     var leaving by remember { mutableStateOf(false) }
     // One box, two intents: Ask gets an answer (Nexus Search), Plan hands a goal to the agent.
-    var plan by remember { mutableStateOf(false) }
+    // One box, three intents (the AI Life Workspace): Ask, Research, or start a Project (goal).
+    var intent by remember { mutableIntStateOf(0) }
     val antOn = s.mascotEnabled && !focus
-    fun target() = if (plan) Screen.Agent(goal.trim()) else Screen.Search(goal.trim())
+    fun target(): Screen = when (intent) {
+        0 -> Screen.Search(goal.trim())
+        1 -> Screen.Investigator(goal.trim())
+        else -> Screen.GoalDetail(com.manoj.nexus.ui.screens.createGoal(state, goal.trim()))
+    }
     // With the ant shown, it walks off first, then the task opens.
     fun go() { if (goal.isNotBlank()) { if (antOn) leaving = true else state.open(target()) } }
 
@@ -125,7 +136,7 @@ fun HomePage(state: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(greeting(), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                Text("Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Surface(
                 onClick = { state.showModePicker = true },
@@ -153,24 +164,25 @@ fun HomePage(state: AppState) {
             )
         }
 
-        // 3. Goal box
+        // 3. Intent box
         Spacer(Modifier.height(if (antOn) sp.sm else sp.xl))
         NexusCard {
-            Text(if (plan) "What do you want to achieve?" else "What do you want to know?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text("What would you like to achieve today?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(sp.sm))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = !plan, onClick = { plan = false }, shape = SegmentedButtonDefaults.itemShape(0, 2), icon = {}) { Text("Ask") }
-                SegmentedButton(selected = plan, onClick = { plan = true }, shape = SegmentedButtonDefaults.itemShape(1, 2), icon = {}) { Text("Plan") }
+                listOf("Ask", "Research", "Project").forEachIndexed { i, label ->
+                    SegmentedButton(selected = intent == i, onClick = { intent = i }, shape = SegmentedButtonDefaults.itemShape(i, 3), icon = {}) { Text(label) }
+                }
             }
             Spacer(Modifier.height(sp.sm))
             OutlinedTextField(
                 value = goal,
                 onValueChange = { goal = it },
-                placeholder = { Text(if (plan) "A goal, like planning a trip to Goa" else "Ask anything, like which phone has the best camera") },
+                placeholder = { Text(when (intent) { 0 -> "Ask anything, like which phone has the best camera"; 1 -> "Investigate a topic, like AI browser innovations"; else -> "A goal, like starting a restaurant in Chennai" }) },
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { go() }),
-                trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, if (plan) "Plan it with Nexus" else "Ask Nexus Search", { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
+                trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, when (intent) { 0 -> "Ask Nexus Search"; 1 -> "Start the investigation"; else -> "Create the project" }, { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
                 shape = RoundedCornerShape(Nexus.radii.md),
                 // A hardware or emulator Enter key sends too, not just the keyboard's action key.
                 modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
@@ -180,7 +192,7 @@ fun HomePage(state: AppState) {
             if (goal.isBlank() && !focus) {
                 Spacer(Modifier.height(sp.sm))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm)) {
-                    (if (plan) EXAMPLES.take(2) else QUESTIONS.take(2)).forEach { e -> ActionChip(e, { goal = e }) }
+                    (when (intent) { 0 -> QUESTIONS; 1 -> listOf("Best AI browser innovations", "EV vs petrol cars in India"); else -> EXAMPLES }).take(2).forEach { e -> ActionChip(e, { goal = e }) }
                 }
             }
             if (!state.aiOn) {
@@ -192,14 +204,46 @@ fun HomePage(state: AppState) {
             }
         }
 
+        // Focus session in progress
+        if (state.focusEndsAt > System.currentTimeMillis()) {
+            Spacer(Modifier.height(sp.sm))
+            com.manoj.nexus.designsystem.InfoBanner("Focusing on: ${state.focusObjective}", icon = Icons.Filled.CenterFocusStrong, actionLabel = "Open", onAction = { state.open(Screen.Focus) })
+        }
+
         if (!focus) {
-            // 4. Today's discovery: one surprise a day
+            // 4. Active goals
+            val goals = state.life.goals.filter { !it.archived }
+            SectionHeader("Active goals") { com.manoj.nexus.designsystem.NexusTextButton(if (goals.isEmpty()) "New goal" else "All goals", { state.open(Screen.Goals) }) }
+            if (goals.isEmpty()) Text("Start a Project above, or try \"Find a senior UX role in Bangalore\".", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            goals.take(3).forEach { g -> com.manoj.nexus.ui.screens.GoalRow(state, g) }
+
+            // 5. AI suggestions: opportunities and changes on watched pages
+            val interests = remember(state.life.interests.size, goals.size) { (state.life.interests + goals.map { it.title }).distinct() }
+            val ops = remember(interests) { com.manoj.nexus.ai.OpportunityRadar.scan(interests, perInterest = 1).take(3) }
+            val changed = state.life.watches.filter { it.lastChange.isNotBlank() }.take(2)
+            if (ops.isNotEmpty() || changed.isNotEmpty()) {
+                SectionHeader("Suggestions for you") { com.manoj.nexus.designsystem.NexusTextButton("Radar", { state.open(Screen.Radar) }) }
+                changed.forEach { w -> NexusListRow(w.title, supporting = w.lastChange.take(90), icon = Icons.Filled.NotificationsActive, onClick = { state.open(Screen.Watches) }) }
+                ops.forEach { o -> NexusListRow("${o.kind.label}: ${o.interest}", supporting = "New things to look at for this goal", icon = Icons.Filled.Radar, onClick = { state.open(Screen.Search(o.query)) }) }
+            }
+
+            // 6. Continue your journey
+            if (s.ambientSuggestions) Briefing(state)
+            val lastJourney = remember(state.store.history.size) {
+                com.manoj.nexus.ai.JourneyBuilder.journeys(state.store.history.take(300)).firstOrNull { it.sessionId != state.browser.sessionId && it.pages.size >= 2 }
+            }
+            if (lastJourney != null) NexusListRow("Replay: ${lastJourney.topic}", supporting = "${lastJourney.pages.size} pages · " + com.manoj.nexus.ui.screens.timeAgo(lastJourney.start), icon = Icons.Filled.Route, onClick = { state.open(Screen.Replay(lastJourney.sessionId)) })
+
+            // 7. Main modules
+            SectionHeader("Main modules") { com.manoj.nexus.designsystem.NexusTextButton("All modules", { state.open(Screen.Modules) }) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm), maxItemsInEachRow = 2) {
+                com.manoj.nexus.ui.screens.FLAGSHIP.forEach { m -> ModuleTile(m, Modifier.weight(1f)) { state.open(m.screen) } }
+            }
+
+            // 8. Today's discovery: one surprise a day
             DiscoveryCard(state)
 
-            // 5. Continue
-            if (s.ambientSuggestions) Briefing(state)
-
-            // 4. Shortcuts
+            // 9. Shortcuts
             val top = remember(state.store.history.size, state.store.bookmarks.size) {
                 (state.store.bookmarks.map { hostOf(it.url) to it.url } +
                     state.store.history.take(500).groupBy { hostOf(it.url) }.filterKeys { it.isNotBlank() }
@@ -211,12 +255,6 @@ fun HomePage(state: AppState) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm), maxItemsInEachRow = 4) {
                     top.forEach { (host, url) -> ShortcutTile(host) { state.go(url) } }
                 }
-            }
-
-            // 5. Tools for the mode
-            SectionHeader("For ${s.mode.label.lowercase()}")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(sp.sm), verticalArrangement = Arrangement.spacedBy(sp.sm), maxItemsInEachRow = 2) {
-                toolsFor(s.mode).take(4).forEach { t -> ToolCard(t, Modifier.weight(1f)) { state.open(t.screen) } }
             }
         }
         Spacer(Modifier.height(sp.xxl))
@@ -360,5 +398,15 @@ private fun DiscoveryCard(state: AppState) {
             if (!open) com.manoj.nexus.designsystem.NexusTextButton("Reveal", { open = true })
             else com.manoj.nexus.designsystem.NexusTextButton("Explore it with Nexus", { state.open(Screen.Search(d.ask)) })
         }
+    }
+}
+
+@Composable
+private fun ModuleTile(m: com.manoj.nexus.ui.screens.Module, modifier: Modifier, onClick: () -> Unit) {
+    NexusCard(modifier.heightIn(min = 104.dp), onClick = onClick) {
+        Icon(m.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(Nexus.spacing.xs))
+        Text(m.title, style = MaterialTheme.typography.titleSmall)
+        Text(m.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

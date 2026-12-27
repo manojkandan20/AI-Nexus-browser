@@ -35,6 +35,9 @@ interface AiProvider {
 
     /** Web research with the provider's own search tool. Returns the answer and the sites it used. */
     suspend fun research(system: String, prompt: String): Pair<AiResult, List<Source>> = AiResult.NotConfigured to emptyList()
+
+    /** Looks at several pictures together with text (16. Visual Search Canvas). JPEG bytes, small sizes. */
+    suspend fun completeImages(system: String, prompt: String, jpegs: List<ByteArray>): AiResult = AiResult.NotConfigured
 }
 
 data class Source(val title: String, val url: String)
@@ -89,7 +92,11 @@ class ClaudeProvider(
         return d.startsWith("http 404") || (d.startsWith("http 400") && (d.contains("retention") || d.contains("model") || d.contains("zero data")))
     }
 
-    private fun completeWith(modelId: String, system: String, prompt: String, imageUrl: String?): AiResult {
+    override suspend fun completeImages(system: String, prompt: String, jpegs: List<ByteArray>): AiResult = withContext(Dispatchers.IO) {
+        completeWith(model, system, prompt, null, jpegs)
+    }
+
+    private fun completeWith(modelId: String, system: String, prompt: String, imageUrl: String?, jpegs: List<ByteArray> = emptyList()): AiResult {
         return try {
             val builder = MessageCreateParams.builder()
                 .model(modelId)
@@ -99,7 +106,22 @@ class ClaudeProvider(
                 // Server-side fallbacks: if a safety classifier declines, the API retries on a suitable model.
                 .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
                 .fallbacksDefault()
-            if (imageUrl != null) {
+            if (jpegs.isNotEmpty()) {
+                builder.addUserMessageOfContentBlockParams(
+                    jpegs.take(8).map { bytes ->
+                        BetaContentBlockParam.ofImage(
+                            BetaImageBlockParam.builder()
+                                .source(
+                                    com.anthropic.models.beta.messages.BetaBase64ImageSource.builder()
+                                        .mediaType(com.anthropic.models.beta.messages.BetaBase64ImageSource.MediaType.IMAGE_JPEG)
+                                        .data(java.util.Base64.getEncoder().encodeToString(bytes))
+                                        .build(),
+                                )
+                                .build(),
+                        )
+                    } + BetaContentBlockParam.ofText(prompt),
+                )
+            } else if (imageUrl != null) {
                 builder.addUserMessageOfContentBlockParams(
                     listOf(
                         BetaContentBlockParam.ofImage(

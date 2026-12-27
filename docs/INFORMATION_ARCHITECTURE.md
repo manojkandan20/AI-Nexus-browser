@@ -85,3 +85,21 @@ Search
 ├─ Save as workspace · Plan it with the agent
 ├─ Refine · You've seen this before · From your memory (on the phone)
 └─ Classic results (search engine, Wikipedia, YouTube, Maps)
+
+## 0.5: AI Life Workspace
+
+The single source of truth is `MODULE_GROUPS` in `ui/screens/LifeScreens.kt`. The home page, the menu and All modules all read from it, so a module always has the same name, group and icon.
+
+Home
+├─ Greeting, mode, "Beyond browsing. From intent to achievement."
+├─ Nexus the ant
+├─ What would you like to achieve today? [Ask | Research | Project]
+├─ Active goals (progress)
+├─ Suggestions for you (radar, watched-page changes)
+├─ Continue (briefing, replay last journey)
+├─ Main modules (8) → All modules
+├─ Today's discovery
+└─ Shortcuts
+
+Menu: This page · Achieve · Research · Decide · Know · Together · Comfort · Library · Settings
+Nexus sheet on a page: Understand (incl. Adapt this page) · Check (trust, compare, confidence, form help) · Ask and learn · Keep (save, add to goal, watch, canvas) · Reading comfort

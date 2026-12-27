@@ -285,6 +285,9 @@ private fun TurnCard(state: AppState, t: Turn, followUp: Boolean) {
                             t.sources.take(8).forEachIndexed { i, src -> SourceChip(i + 1, src) { state.go(src.url, newTab = true) } }
                         }
                     }
+                    Spacer(Modifier.height(Nexus.spacing.md))
+                    val report = remember(t) { com.manoj.nexus.ai.ConfidenceMeter.assess(t.question, a.text, t.sources.map { it.url }, t.sources.map { it.title }, java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) }
+                    ConfidenceCard(report, compact = true)
                 }
                 AiResult.NotConfigured -> InfoBanner(
                     if (state.settings.aiConfigured) "Answers are paused because sending page text is off." else "Answers need your Anthropic API key. Until then, here's what I can work out on your phone.",

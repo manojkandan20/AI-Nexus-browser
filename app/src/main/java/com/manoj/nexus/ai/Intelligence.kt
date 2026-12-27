@@ -57,7 +57,11 @@ data class PageInfo(
     }
 }
 
-fun hostOf(url: String): String = runCatching { Uri.parse(url).host?.removePrefix("www.") ?: "" }.getOrDefault("")
+/** Host without "www.", using java.net so it also works in plain JVM unit tests. */
+fun hostOf(url: String): String = runCatching {
+    val u = url.trim().let { if ("://" in it) it else "https://$it" }
+    java.net.URI(u.replace(" ", "%20")).host?.removePrefix("www.")?.lowercase() ?: ""
+}.getOrDefault("")
 
 // ------------------------------------------------------------------ Trust Intelligence (7)
 
