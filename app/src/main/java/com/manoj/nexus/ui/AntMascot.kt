@@ -1,6 +1,15 @@
 package com.manoj.nexus.ui
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -95,11 +104,11 @@ fun AntLane(state: AntState, onOpenResults: () -> Unit, modifier: Modifier = Mod
 
 /** An original ant drawn with simple shapes, in theme colours so it works in light, dark and high contrast. */
 @Composable
-fun Ant(walkPhase: Float, facingRight: Boolean, holdingLeaf: Boolean, modifier: Modifier = Modifier) {
+fun Ant(walkPhase: Float, facingRight: Boolean, holdingLeaf: Boolean, modifier: Modifier = Modifier, width: Dp = 40.dp, height: Dp = 32.dp) {
     val body = MaterialTheme.colorScheme.primary
     val leg = MaterialTheme.colorScheme.onSurface
     val leaf = Nexus.extra.success
-    Canvas(modifier.size(40.dp, 32.dp)) {
+    Canvas(modifier.size(width, height)) {
         val flip = if (facingRight) 1f else -1f
         drawAnt(body, leg, leaf, walkPhase, flip, holdingLeaf)
     }
@@ -110,7 +119,7 @@ private fun DrawScope.drawAnt(body: Color, leg: Color, leaf: Color, phase: Float
     val cx = w / 2; val cy = h * 0.55f
     fun x(v: Float) = cx + v * flip * w / 40f
     fun y(v: Float) = cy + v * h / 32f
-    val stroke = 1.6.dp.toPx()
+    val stroke = maxOf(1.6.dp.toPx(), w / 25f)
     // legs: three pairs swinging in opposite phase
     for (i in 0..2) {
         val baseX = x(-4f + i * 4f)
@@ -130,6 +139,68 @@ private fun DrawScope.drawAnt(body: Color, leg: Color, leaf: Color, phase: Float
     if (holdingLeaf) {
         rotate(if (flip > 0) -30f else 30f, pivot = Offset(x(15f), y(-9f))) {
             drawOval(leaf, Offset(x(13f) - 4f, y(-14f)), Size(8f * w / 40f, 5f * h / 32f))
+        }
+    }
+}
+
+private val TIPS = listOf(
+    "Tell me a goal and I'll forage the web for you.",
+    "Tap Nexus on any page and I'll summarise it or check if it's trustworthy.",
+    "Long-press an image and I'll describe it for you.",
+    "Everything we collect is in Menu, under Library.",
+    "Type a goal right in the address bar, like \"best phone under ₹30,000\".",
+)
+
+/**
+ * The ant on the home page. It greets you, gives a tip each time you tap it, and walks off
+ * to work when you start a task. Reduced motion: it stands still and the task starts at once.
+ */
+@Composable
+fun AntGreeting(greeting: String, leaving: Boolean, onLeft: () -> Unit, modifier: Modifier = Modifier) {
+    val reduced = Nexus.motion.reduced
+    var tip by remember { mutableIntStateOf(0) }
+    val message = if (tip == 0) "$greeting! I'm Nexus. ${TIPS[0]}" else TIPS[tip % TIPS.size]
+    val walk = remember { Animatable(0f) }
+    LaunchedEffect(leaving) {
+        if (leaving) {
+            if (!reduced) walk.animateTo(1f, tween(750, easing = LinearEasing))
+            onLeft()
+            walk.snapTo(0f)
+        }
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Show another tip") { tip++ }
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = "Nexus the ant says: $message"
+            },
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        BoxWithConstraints(Modifier.size(84.dp, 64.dp)) {
+            val idle = rememberInfiniteTransition(label = "idle")
+            val bob by idle.animateFloat(0f, if (reduced) 0f else 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse), label = "bob")
+            val legs by idle.animateFloat(0f, if (reduced) 0f else 6.283f, infiniteRepeatable(tween(420, easing = LinearEasing)), label = "legs")
+            val travel = 300.dp * walk.value
+            Box(Modifier.offset(x = travel, y = (-3).dp * bob)) {
+                Ant(walkPhase = if (leaving) legs else bob * 0.6f, facingRight = true, holdingLeaf = false, width = 80.dp, height = 60.dp)
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(topStart = Nexus.radii.lg, topEnd = Nexus.radii.lg, bottomEnd = Nexus.radii.lg, bottomStart = Nexus.radii.xs),
+            color = com.manoj.nexus.designsystem.glassFill(strong = true),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = Nexus.spacing.md),
+        ) {
+            Text(
+                if (leaving) "On my way! I'll be back with what I find." else message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(Nexus.spacing.md),
+            )
         }
     }
 }

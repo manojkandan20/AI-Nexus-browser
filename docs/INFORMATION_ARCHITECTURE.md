@@ -27,6 +27,7 @@ The centre **Nexus** button is the one emphasised control: it is wider, filled w
 ```
 Home (new tab)
 ├─ Greeting + mode switch (opens Mode and mood)
+├─ Nexus the ant: greets you, tap for tips, walks off when you start a task
 ├─ "What do you want to achieve?"  → Task agent
 ├─ Continue        (unfinished workspaces, last session, price drops)
 ├─ Shortcuts       (most visited and bookmarked sites)

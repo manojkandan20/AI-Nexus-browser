@@ -97,7 +97,10 @@ fun HomePage(state: AppState) {
     val sp = Nexus.spacing
     var goal by remember { mutableStateOf("") }
     val focus = s.mood == Mood.Focus
-    fun go() { if (goal.isNotBlank()) state.open(Screen.Agent(goal.trim())) }
+    var leaving by remember { mutableStateOf(false) }
+    val antOn = s.mascotEnabled && !focus
+    // With the ant shown, it walks off first, then the task opens.
+    fun go() { if (goal.isNotBlank()) { if (antOn) leaving = true else state.open(Screen.Agent(goal.trim())) } }
 
     Column(
         Modifier
@@ -128,8 +131,18 @@ fun HomePage(state: AppState) {
             }
         }
 
-        // 2. Goal box
-        Spacer(Modifier.height(sp.xl))
+        // 2. The ant greets you and walks off when you start a task
+        if (antOn) {
+            Spacer(Modifier.height(sp.lg))
+            AntGreeting(
+                greeting = greeting(),
+                leaving = leaving,
+                onLeft = { leaving = false; state.open(Screen.Agent(goal.trim())) },
+            )
+        }
+
+        // 3. Goal box
+        Spacer(Modifier.height(if (antOn) sp.sm else sp.xl))
         NexusCard {
             Text("What do you want to achieve?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(sp.sm))

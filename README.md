@@ -56,7 +56,7 @@ Status: **Works** = usable now. **AI** = needs a key for the full version; an on
 
 | Feature | Status |
 |---|---|
-| Ant mascot (AI agent avatar) | Works. Forages in its own lane above the toolbar while research runs, then says how many sites it found; tap to see them. Still with reduced motion; announced to TalkBack |
+| Ant mascot (AI agent avatar) | Works. Greets you on the home page (tap it for tips) and walks off when you start a task. Forages in its own lane above the toolbar while research runs, then says how many sites it found; tap to see them. Still with reduced motion; announced to TalkBack |
 | Shopping negotiator | Works + AI: price recorded on product pages, price history and timing advice, AI review sentiment, alternatives and coupon tips. Live comparison across stores: via agent research only |
 | Visual search lens | AI: long-press an image to describe it (also an accessibility aid) or find similar images; ask about selected text |
 | Personal memory assistant | Works + AI: "What was that restaurant I found last week?" |
