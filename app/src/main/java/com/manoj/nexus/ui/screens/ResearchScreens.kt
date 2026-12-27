@@ -78,6 +78,9 @@ fun InvestigatorScreen(state: AppState, initial: String) {
         }
     }
 
+    // Coming from the home box with a question, the investigation starts straight away.
+    LaunchedEffect(initial) { if (initial.isNotBlank() && state.aiOn) run() }
+
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
         NexusTopBar("Research investigator", onBack = { state.back() })
         LazyColumn(Modifier.weight(1f).padding(horizontal = Nexus.spacing.gutter)) {
