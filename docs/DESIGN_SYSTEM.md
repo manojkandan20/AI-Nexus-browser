@@ -98,9 +98,37 @@ High-contrast mode pushes surfaces to pure white or black and secondary text to 
 Status is never shown by colour alone: there is always an icon or a word too (for example the lock icon plus "Not secure",
 the score meter's number plus "strong / moderate / weak", ✓ and ✗ in quizzes, and a dashed second line in charts).
 
+## Glass theme
+
+On by default (Settings → Appearance → Glass theme). A soft colour backdrop sits behind the app, drawn as three large radial
+gradients, and panels are frosted glass: white (light) or `#1E1C28` (dark) at 72% opacity, 92% for sheets, with a light rim on top.
+Android has no reliable background blur before Android 12, so the frost comes from opacity and the rim, not blur, which also keeps text sharp.
+High-contrast mode turns glass off and uses solid surfaces.
+
+| Token / API | Use |
+|---|---|
+| `NexusBackdrop()` | The colour field behind everything (hidden from screen readers) |
+| `Modifier.glass(shape, strong)` | Frosted panel: toolbar, cards |
+| `glassFill(strong)` | Glass colour for containers such as sheets and the address bar |
+| `LocalGlass` | Whether glass is on |
+
+Worst-case contrast, measured where the backdrop is brightest (text on glass, and "bare" text drawn straight on the backdrop):
+
+```
+light {'onSurface': 15.29, 'onSurfaceVariant': 8.3, 'primary': 6.46, 'aiPrimary': 7.59, 'bare onSurface': 11.28, 'bare onSurfaceVariant': 6.13, 'bare primary': 4.77, 'bare aiPrimary': 5.6}
+dark {'onSurface': 11.94, 'onSurfaceVariant': 9.08, 'primary': 9.04, 'aiPrimary': 9.02, 'bare onSurface': 8.76, 'bare onSurfaceVariant': 6.66, 'bare primary': 6.63, 'bare aiPrimary': 6.61}
+```
+
+## AI is working
+
+While an AI request runs, the ant researches, or an AI screen is open, `LocalAiActive` is true and the theme shifts:
+the backdrop turns teal, cyan and violet; the accent (primary) moves to teal; the address bar gets an AI gradient rim; a working bar
+appears under it; and the centre Nexus button glows. With reduced motion the change is instant and the glow is steady.
+TalkBack hears "Nexus is working" and the Nexus button reads "Nexus AI, working".
+
 ## Type scale
 
-All sizes are in `sp`, so they follow the system font size. Reading text uses `bodyLarge` (16sp / 24sp line height).
+All sizes are in `sp`, so they follow the system font size. Reading text uses `bodyLarge` (16sp / 25sp line height); secondary text is 15sp, and nothing is smaller than 12sp.
 The reader adds its own size slider (80 to 200%) and a dyslexia-friendly style (wider letter and word spacing, taller lines, sans-serif).
 
 | Style | Size / line height |
@@ -110,10 +138,10 @@ The reader adds its own size slider (80 to 200%) and a dyslexia-friendly style (
 | headlineSmall | 24 / 32 |
 | titleLarge | 22 / 28 |
 | titleMedium | 16 / 24 |
-| bodyLarge | 16 / 24 |
-| bodyMedium | 14 / 20 |
+| bodyLarge | 16 / 25 |
+| bodyMedium | 15 / 22 |
 | labelLarge | 14 / 20 |
-| bodySmall / labelMedium | 12 / 16 |
+| bodySmall / labelMedium | 13 / 18 |
 
 ## Components
 

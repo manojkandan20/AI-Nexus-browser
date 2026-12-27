@@ -36,6 +36,8 @@ class SettingsStore(context: Context) {
     var searchEngine by pref("search", SearchEngine.DuckDuckGo.name) { v -> SearchEngine.valueOf(v) }
 
     var highContrast by boolPref("high_contrast", false)
+    /** Frosted-glass panels over a soft colour backdrop. Off means solid surfaces. */
+    var glassTheme by boolPref("glass", true)
     /** null means "follow the system animation setting". */
     var reduceMotionOverride by boolPref("reduce_motion", false)
     var dynamicColor by boolPref("dynamic_color", false)

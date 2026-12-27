@@ -22,6 +22,8 @@ object NexusPalette {
     val Slate10 = Color(0xFF1A1A2C)
     val Slate90 = Color(0xFFE2E0F9)
     val Teal40 = Color(0xFF006B5E)
+    /** Darker teal for AI-mode text drawn straight on the glass backdrop (5.6:1 at worst). */
+    val Teal35 = Color(0xFF00574C)
     val Teal10 = Color(0xFF00201B)
     val Teal90 = Color(0xFF9EF2E0)
     val Red40 = Color(0xFFBA1A1A)

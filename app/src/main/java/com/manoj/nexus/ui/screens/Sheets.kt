@@ -116,7 +116,7 @@ import com.manoj.nexus.ui.Screen
 fun AssistantSheet(state: AppState) {
     val tab = state.browser.active
     var detail by remember { mutableStateOf<String?>(null) }
-    ModalBottomSheet(onDismissRequest = { state.showAssistant = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(containerColor = com.manoj.nexus.designsystem.glassFill(strong = true), onDismissRequest = { state.showAssistant = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .navigationBarsPadding()
@@ -348,7 +348,7 @@ fun MenuSheet(state: AppState) {
     val context = LocalContext.current
     val s = state.settings
     val store = state.store
-    ModalBottomSheet(onDismissRequest = { state.showMenu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(containerColor = com.manoj.nexus.designsystem.glassFill(strong = true), onDismissRequest = { state.showMenu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier
                 .navigationBarsPadding()
@@ -403,7 +403,7 @@ fun MenuSheet(state: AppState) {
 @Composable
 fun ModeMoodSheet(state: AppState) {
     val s = state.settings
-    ModalBottomSheet(onDismissRequest = { state.showModePicker = false }) {
+    ModalBottomSheet(containerColor = com.manoj.nexus.designsystem.glassFill(strong = true), onDismissRequest = { state.showModePicker = false }) {
         Column(
             Modifier
                 .navigationBarsPadding()
@@ -472,7 +472,7 @@ private fun moodHint(m: Mood) = when (m) {
 fun LensSheet(state: AppState, target: LongPressTarget) {
     val context = LocalContext.current
     val task = rememberAiTask()
-    ModalBottomSheet(onDismissRequest = { state.browser.longPress = null }) {
+    ModalBottomSheet(containerColor = com.manoj.nexus.designsystem.glassFill(strong = true), onDismissRequest = { state.browser.longPress = null }) {
         Column(
             Modifier
                 .navigationBarsPadding()

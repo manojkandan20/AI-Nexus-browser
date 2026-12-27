@@ -103,6 +103,7 @@ fun SettingsScreen(state: AppState) {
                     OutlinedTextField(
                         key, { key = it.trim() },
                         label = { Text(if (s.aiConfigured) "Replace API key" else "Anthropic API key") },
+                        supportingText = { Text("Starts with sk-ant-. Saving it lets Nexus send page text to Anthropic when you use an AI feature.") },
                         singleLine = true,
                         visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -111,7 +112,12 @@ fun SettingsScreen(state: AppState) {
                     )
                     Spacer(Modifier.height(Nexus.spacing.sm))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm), verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
-                        NexusPrimaryButton("Save key", { s.apiKey = key; key = ""; state.announce("Key saved") }, enabled = key.length > 10)
+                        NexusPrimaryButton("Save and turn on AI", {
+                        // One step: saving the key also turns on sending page text, which the line below explains.
+                        s.apiKey = key; key = ""; s.aiConsent = true
+                        state.announce("Key saved. AI is on")
+                        test.run { state.ask("Reply with exactly: Connected.", "Test") }
+                    }, enabled = key.length > 10)
                         if (s.aiConfigured) NexusSecondaryButton("Remove key", { s.apiKey = ""; state.announce("Key removed") })
                     }
                     ToggleRow(
@@ -140,6 +146,7 @@ fun SettingsScreen(state: AppState) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
                         ThemeChoice.entries.forEach { t -> NexusChip(t.label, s.theme == t, { s.theme = t }) }
                     }
+                    ToggleRow("Glass theme", s.glassTheme, { s.glassTheme = it }, supporting = "Frosted panels over a soft colour background. Turns off by itself in high contrast.")
                     if (Build.VERSION.SDK_INT >= 31) ToggleRow("Use my wallpaper colours", s.dynamicColor, { s.dynamicColor = it }, supporting = "Material You colours. Turn off to keep the Nexus palette, which is contrast-checked.")
 
                 }
@@ -177,7 +184,7 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.About -> {
-                    Text("AI Nexus Browser 0.2 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
+                    Text("AI Nexus Browser 0.3 · Don't just browse. Achieve.", style = MaterialTheme.typography.bodyMedium)
                     Text("Built with the Nexus Design System: 4dp spacing grid, 48dp touch targets, WCAG-checked colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -231,13 +238,13 @@ private fun summary(state: AppState, sec: SettingsSection): String {
     val s = state.settings
     return when (sec) {
         SettingsSection.Ai -> if (state.aiOn) "Claude · ${s.aiModel}" else if (s.aiConfigured) "Key saved · sending page text is off" else "On-device only · add a key"
-        SettingsSection.Appearance -> s.theme.label + if (s.dynamicColor) " · wallpaper colours" else ""
+        SettingsSection.Appearance -> s.theme.label + (if (s.glassTheme) " · glass" else " · solid") + if (s.dynamicColor) " · wallpaper colours" else ""
         SettingsSection.Accessibility -> listOfNotNull(
             "High contrast".takeIf { s.highContrast }, "Reduced motion".takeIf { s.reduceMotionOverride },
             "Dyslexia-friendly".takeIf { s.dyslexiaReading }, "Text ${s.webTextZoom}%",
         ).joinToString(" · ")
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.2"
+        SettingsSection.About -> "Version 0.3"
     }
 }

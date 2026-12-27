@@ -3,7 +3,7 @@
 **Don't just browse. Achieve.**
 
 An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, on a custom token-based design system
-(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) and a documented information architecture ([docs/INFORMATION_ARCHITECTURE.md](docs/INFORMATION_ARCHITECTURE.md)). It is a real browser (Android WebView) with an AI layer on top.
+(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) a readable glass theme that shifts colour while AI works, and a documented information architecture ([docs/INFORMATION_ARCHITECTURE.md](docs/INFORMATION_ARCHITECTURE.md)). It is a real browser (Android WebView) with an AI layer on top.
 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
@@ -15,7 +15,7 @@ Every push to `main` runs the **Build debug APK** workflow (`.github/workflows/b
 - **On your phone:** open this repo's **Releases**, pick **AI Nexus Browser (debug build)** and download `ai-nexus-browser-debug.apk`.
 - **Or:** Actions tab → latest run → artifact `ai-nexus-browser-debug-apk`.
 
-The debug build installs next to any other build (package `com.manoj.nexus.debug`). Android will ask you to allow installs from your browser or files app.
+The debug build installs next to any other build (package `com.manoj.nexus.debug`). From version 0.3 every build is signed with the same debug key (`app/debug.keystore`), so new builds install over old ones. Android will ask you to allow installs from your browser or files app.
 
 To build locally: open the folder in Android Studio, or run `./gradlew assembleDebug` with JDK 17 and the Android SDK (compileSdk 35).
 
@@ -24,9 +24,12 @@ To build locally: open the folder in Android Studio, or run `./gradlew assembleD
 Settings → AI provider:
 
 1. Paste an Anthropic API key (create one at console.anthropic.com). It is encrypted with a key kept in the Android Keystore.
-2. Turn on **Allow sending page text to the AI**. Page text is only sent when you use an AI feature.
-3. The default model is `claude-opus-5-6`, which needs 30-day data retention on your Anthropic account. If requests fail, set the model to `claude-opus-5-5`.
-4. Tap **Test the connection**.
+2. The default model is `claude-opus-5-6`, which needs 30-day data retention on your Anthropic account. If requests fail, set the model to `claude-opus-5-5`.
+3. Tap **Save and turn on AI**. It saves the key, allows sending page text, and runs a test.
+
+If an AI feature shows an error, the message says what to do, and **Show details** gives the exact reason
+(for example a rejected key, no credit on the account, or a model your account can't use). If the newest model isn't available
+on your account, Nexus retries once with `claude-opus-5-5`.
 
 Requests use the beta Messages API with server-side refusal fallbacks, and the agent's research uses Claude's web search tool.
 

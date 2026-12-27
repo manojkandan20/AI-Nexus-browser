@@ -152,9 +152,17 @@ fun NexusCard(
     tonal: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = if (tonal) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    val border = if (tonal) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val glassOn = LocalGlass.current
+    val colors = when {
+        glassOn -> CardDefaults.cardColors(containerColor = glassFill())
+        tonal -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        else -> CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    }
+    val border = when {
+        glassOn -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        tonal -> null
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
     if (onClick != null) {
         Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border, shape = RoundedCornerShape(Nexus.radii.lg)) {
             Column(Modifier.padding(Nexus.spacing.lg), content = content)
@@ -328,7 +336,7 @@ fun NexusTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope
         title = { Text(title, modifier = Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = { NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack) },
         actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = if (LocalGlass.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface),
     )
 }
 

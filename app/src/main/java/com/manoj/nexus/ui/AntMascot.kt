@@ -58,7 +58,7 @@ fun AntLane(state: AntState, onOpenResults: () -> Unit, modifier: Modifier = Mod
     }
     val found = state is AntState.Found
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = com.manoj.nexus.designsystem.glassFill(),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)

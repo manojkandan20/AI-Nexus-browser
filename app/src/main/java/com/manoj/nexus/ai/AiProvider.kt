@@ -21,7 +21,8 @@ sealed interface AiResult {
     /** No key yet, or the person has not agreed to send page text. The feature falls back to on-device tools. */
     data object NotConfigured : AiResult
     data class Refused(val reason: String) : AiResult
-    data class Failure(val message: String) : AiResult
+    /** [detail] is the technical reason (status code and the service's own message), shown under "Details". */
+    data class Failure(val message: String, val detail: String? = null) : AiResult
 }
 
 /**
@@ -48,6 +49,8 @@ object OfflineProvider : AiProvider {
  * Claude through the official Anthropic Java SDK.
  * Uses the beta Messages endpoint so server-side refusal fallbacks can be on.
  */
+const val FALLBACK_MODEL = "claude-opus-5-5"
+
 class ClaudeProvider(
     private val apiKey: String,
     private val model: String,
@@ -62,10 +65,34 @@ class ClaudeProvider(
             .build()
     }
 
+    /** The model actually used last, which can differ from [model] after a fallback. */
+    var usedModel: String = model
+        private set
+
     override suspend fun complete(system: String, prompt: String, imageUrl: String?): AiResult = withContext(Dispatchers.IO) {
-        try {
+        val first = completeWith(model, system, prompt, imageUrl)
+        // Some accounts can't use the newest model (for example without 30-day data retention).
+        // Try the previous model once before giving up, and say so in the answer.
+        if (first is AiResult.Failure && shouldTryFallback(first) && model != FALLBACK_MODEL) {
+            when (val second = completeWith(FALLBACK_MODEL, system, prompt, imageUrl)) {
+                is AiResult.Success -> { usedModel = FALLBACK_MODEL; AiResult.Success(second.text) }
+                else -> first
+            }
+        } else {
+            if (first is AiResult.Success) usedModel = model
+            first
+        }
+    }
+
+    private fun shouldTryFallback(f: AiResult.Failure): Boolean {
+        val d = (f.detail ?: "").lowercase()
+        return d.startsWith("http 404") || (d.startsWith("http 400") && (d.contains("retention") || d.contains("model") || d.contains("zero data")))
+    }
+
+    private fun completeWith(modelId: String, system: String, prompt: String, imageUrl: String?): AiResult {
+        return try {
             val builder = MessageCreateParams.builder()
-                .model(model)
+                .model(modelId)
                 .maxTokens(16000L)
                 .system(system)
                 .outputConfig(BetaOutputConfig.builder().effort(effortValue()).build())
@@ -88,23 +115,17 @@ class ClaudeProvider(
             }
             val response = client.beta().messages().create(builder.build())
             if (response.stopReason().orElse(null) == BetaStopReason.REFUSAL) {
-                return@withContext AiResult.Refused("The AI declined this request.")
+                return AiResult.Refused("The AI declined this request.")
             }
             val text = response.content().mapNotNull { block -> block.text().orElse(null)?.text() }
                 .joinToString("\n").trim()
-            if (text.isBlank()) AiResult.Failure("The AI returned an empty answer.") else AiResult.Success(text)
+            if (text.isBlank()) AiResult.Failure("The AI returned an empty answer.", "stop reason: ${response.stopReason().orElse(null)}")
+            else AiResult.Success(text)
         } catch (e: AnthropicServiceException) {
-            AiResult.Failure(
-                when (e.statusCode()) {
-                    401, 403 -> "The API key was not accepted. Check it in Settings."
-                    404 -> "The model name in Settings was not found."
-                    429 -> "Too many requests right now. Try again in a minute."
-                    in 500..599 -> "The AI service is busy. Try again shortly."
-                    else -> "The AI request failed (${e.statusCode()})."
-                },
-            )
-        } catch (e: Exception) {
-            AiResult.Failure("Couldn't reach the AI service. Check your connection.")
+            serviceFailure(e)
+        } catch (e: Throwable) {
+            // Catch everything (including Errors) so a library problem shows a message instead of closing the app.
+            ioFailure(e)
         }
     }
 
@@ -139,10 +160,42 @@ class ClaudeProvider(
             val text = texts.joinToString("\n").trim()
             (if (text.isBlank()) AiResult.Failure("The research came back empty.") else AiResult.Success(text)) to sources.values.toList()
         } catch (e: AnthropicServiceException) {
-            AiResult.Failure("The research request failed (${e.statusCode()}).") to emptyList()
-        } catch (e: Exception) {
-            AiResult.Failure("Couldn't reach the AI service. Check your connection.") to emptyList()
+            serviceFailure(e) to emptyList()
+        } catch (e: Throwable) {
+            ioFailure(e) to emptyList()
         }
+    }
+
+    private fun serviceFailure(e: AnthropicServiceException): AiResult.Failure {
+        val code = e.statusCode()
+        val detail = "HTTP $code: " + (e.message ?: "").take(400)
+        val msg = when (code) {
+            401 -> "Your API key wasn't accepted. Check that you copied the whole key from console.anthropic.com."
+            403 -> "Your Anthropic account doesn't allow this request. Check the key's workspace and permissions."
+            404 -> "The model in Settings wasn't found. Try claude-opus-5-5."
+            400 -> if ((e.message ?: "").contains("credit", true) || (e.message ?: "").contains("billing", true))
+                "Your Anthropic account has no credit left. Add credit at console.anthropic.com."
+            else "The AI service couldn't accept this request."
+            402 -> "Your Anthropic account has no credit left. Add credit at console.anthropic.com."
+            413 -> "This page is too long to send. Try a shorter page or a summary first."
+            429 -> "Too many requests right now. Wait a minute and try again."
+            529, 503 -> "The AI service is busy. Try again shortly."
+            in 500..599 -> "The AI service had a problem. Try again shortly."
+            else -> "The AI request failed."
+        }
+        return AiResult.Failure(msg, detail)
+    }
+
+    private fun ioFailure(e: Throwable): AiResult.Failure {
+        val name = e.javaClass.simpleName
+        val msg = when {
+            e is java.net.UnknownHostException -> "No internet connection, or the AI service can't be found."
+            e is java.net.SocketTimeoutException || name.contains("Timeout", true) -> "The AI took too long to answer. Try again, or set effort to Fast."
+            e is javax.net.ssl.SSLException -> "A secure connection to the AI service couldn't be made."
+            e is LinkageError -> "This phone couldn't load part of the AI library."
+            else -> "Couldn't reach the AI service."
+        }
+        return AiResult.Failure(msg, "$name: ${e.message ?: ""}".take(400) + (e.cause?.let { " · cause ${it.javaClass.simpleName}: ${it.message}".take(300) } ?: ""))
     }
 
     private fun effortValue(): BetaOutputConfig.Effort = when (effort.lowercase()) {

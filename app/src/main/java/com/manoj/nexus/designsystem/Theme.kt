@@ -1,6 +1,9 @@
 package com.manoj.nexus.designsystem
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -107,12 +110,12 @@ fun nexusTypography(readingFamily: FontFamily = FontFamily.SansSerif): Typograph
         titleLarge = TextStyle(fontFamily = ui, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
         titleMedium = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.01.em),
         titleSmall = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
-        bodyLarge = TextStyle(fontFamily = readingFamily, fontSize = 16.sp, lineHeight = 24.sp),
-        bodyMedium = TextStyle(fontFamily = readingFamily, fontSize = 14.sp, lineHeight = 20.sp),
-        bodySmall = TextStyle(fontFamily = ui, fontSize = 12.sp, lineHeight = 16.sp),
+        bodyLarge = TextStyle(fontFamily = readingFamily, fontSize = 16.sp, lineHeight = 25.sp),
+        bodyMedium = TextStyle(fontFamily = readingFamily, fontSize = 15.sp, lineHeight = 22.sp),
+        bodySmall = TextStyle(fontFamily = ui, fontSize = 13.sp, lineHeight = 18.sp),
         labelLarge = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
-        labelMedium = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
-        labelSmall = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 16.sp),
+        labelMedium = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
+        labelSmall = TextStyle(fontFamily = ui, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
     )
 }
 
@@ -123,11 +126,20 @@ fun NexusTheme(
     reducedMotion: Boolean = false,
     mode: NexusMode = NexusMode.Explore,
     dynamicScheme: ColorScheme? = null,
+    glass: Boolean = true,
+    aiActive: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     var scheme = dynamicScheme ?: if (dark) DarkScheme else LightScheme
     if (dynamicScheme == null) scheme = scheme.withMode(mode, dark)
     if (highContrast) scheme = scheme.highContrast(dark)
+    // While AI works, the accent moves to the AI colours (teal), so the change is visible across the app.
+    val ms = if (reducedMotion) 0 else 400
+    val primary by animateColorAsState(if (aiActive && !highContrast) (if (dark) P.Teal80 else P.Teal35) else scheme.primary, tween(ms), label = "primary")
+    val onPrimary by animateColorAsState(if (aiActive && !highContrast) (if (dark) P.Teal20 else Color.White) else scheme.onPrimary, tween(ms), label = "onPrimary")
+    val primaryContainer by animateColorAsState(if (aiActive && !highContrast) (if (dark) P.Teal30 else P.Teal90) else scheme.primaryContainer, tween(ms), label = "pc")
+    val onPrimaryContainer by animateColorAsState(if (aiActive && !highContrast) (if (dark) P.Teal90 else P.Teal10) else scheme.onPrimaryContainer, tween(ms), label = "opc")
+    scheme = scheme.copy(primary = primary, onPrimary = onPrimary, primaryContainer = primaryContainer, onPrimaryContainer = onPrimaryContainer)
     val radii = Radii()
     val extras = NexusExtraColors(
         success = if (dark) P.SuccessDark else P.SuccessLight,
@@ -141,6 +153,8 @@ fun NexusTheme(
         LocalRadii provides radii,
         LocalMotion provides Motion(reduced = reducedMotion),
         LocalExtraColors provides extras,
+        LocalGlass provides (glass && !highContrast),
+        LocalAiActive provides aiActive,
     ) {
         MaterialTheme(
             colorScheme = scheme,

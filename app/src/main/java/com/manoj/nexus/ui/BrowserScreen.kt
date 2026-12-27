@@ -69,6 +69,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import com.manoj.nexus.designsystem.AiActivity
+import com.manoj.nexus.designsystem.LocalAiActive
+import com.manoj.nexus.designsystem.glass
+import com.manoj.nexus.designsystem.glassFill
 import androidx.compose.ui.viewinterop.AndroidView
 import com.manoj.nexus.ai.IntentEngine
 import com.manoj.nexus.ai.hostOf
@@ -116,6 +128,16 @@ fun BrowserScreen(state: AppState) {
                     .fillMaxWidth()
                     .height(Nexus.sizes.progressHeight)
                     .semantics { contentDescription = "Loading ${tab.progress} percent" },
+            )
+        } else if (AiActivity.running > 0 || state.ant is AntState.Foraging) {
+            // Nexus is thinking: an AI-coloured working bar, announced once.
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(Nexus.sizes.progressHeight)
+                    .semantics { contentDescription = "Nexus is working" },
+                color = Nexus.extra.aiAccent,
+                trackColor = AiViolet.copy(alpha = 0.25f),
             )
         } else Spacer(Modifier.height(Nexus.sizes.progressHeight))
 
@@ -202,12 +224,17 @@ private fun Omnibox(
             colors = TextFieldDefaults.colors(
                 focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                unfocusedContainerColor = glassFill(),
+                focusedContainerColor = glassFill(strong = true),
             ),
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = Nexus.sizes.omniboxHeight)
+                .then(
+                    // AI working: the address bar gets the AI gradient rim.
+                    if (LocalAiActive.current) Modifier.border(2.dp, Brush.linearGradient(listOf(Nexus.extra.aiAccent, MaterialTheme.colorScheme.primary, AiViolet)), RoundedCornerShape(Nexus.radii.pill))
+                    else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(Nexus.radii.pill)),
+                )
                 .focusRequester(focusRequester)
                 .onFocusChanged { if (it.isFocused != editing) onEditing(it.isFocused) }
                 .semantics {
@@ -259,9 +286,9 @@ private fun SuggestionRow(icon: androidx.compose.ui.graphics.vector.ImageVector,
 @Composable
 private fun PredictionRow(state: AppState) {
     var open by remember { mutableStateOf(true) }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(color = glassFill()) {
         Column {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = Nexus.spacing.lg)) {
                 Text("Next steps", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                 NexusIconButton(
@@ -296,7 +323,7 @@ private fun FindBar(state: AppState) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(glassFill(strong = true))
             .padding(horizontal = Nexus.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -326,11 +353,13 @@ private fun FindBar(state: AppState) {
 @Composable
 private fun BottomBar(state: AppState) {
     val tab = state.browser.active
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
+    // Floating glass toolbar with a margin, so the backdrop shows around it.
+    Box(Modifier.padding(horizontal = Nexus.spacing.md, vertical = Nexus.spacing.sm)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(Nexus.sizes.bottomBarHeight),
+                .height(Nexus.sizes.bottomBarHeight)
+                .glass(RoundedCornerShape(Nexus.radii.xl)),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -346,14 +375,21 @@ private fun BottomBar(state: AppState) {
 /** The centre AI button: larger, filled with the AI accent, so the main action is obvious. */
 @Composable
 private fun NexusButton(onClick: () -> Unit) {
+    val active = LocalAiActive.current
+    val reduced = Nexus.motion.reduced
+    val glow = if (active && !reduced) {
+        val t = rememberInfiniteTransition(label = "glow")
+        t.animateFloat(0.35f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a").value
+    } else if (active) 0.8f else 0f
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(Nexus.radii.pill),
         color = Nexus.extra.aiAccent,
         contentColor = Nexus.extra.onAiAccent,
+        border = if (glow > 0f) BorderStroke(3.dp, AiViolet.copy(alpha = glow)) else null,
         modifier = Modifier
             .height(Nexus.sizes.touchTarget)
-            .semantics { contentDescription = "Nexus AI" },
+            .semantics { contentDescription = if (active) "Nexus AI, working" else "Nexus AI" },
     ) {
         Row(Modifier.padding(horizontal = Nexus.spacing.lg), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(Nexus.sizes.iconSm))
@@ -413,3 +449,6 @@ fun rememberVoiceInput(onResult: (String) -> Unit): (() -> Unit)? {
         )
     }
 }
+
+/** Second AI colour, used with the teal accent in gradients. */
+val AiViolet = androidx.compose.ui.graphics.Color(0xFF7B2FF7)

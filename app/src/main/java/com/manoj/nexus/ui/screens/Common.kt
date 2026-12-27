@@ -48,9 +48,14 @@ class AiTask(private val scope: CoroutineScope) {
         if (running) return
         running = true
         result = null
+        com.manoj.nexus.designsystem.AiActivity.running++
         scope.launch {
-            result = try { block() } catch (e: Exception) { AiResult.Failure("Something went wrong.") }
-            running = false
+            try {
+                result = try { block() } catch (e: Exception) { AiResult.Failure("Something went wrong.", e.javaClass.simpleName + ": " + e.message) }
+            } finally {
+                running = false
+                com.manoj.nexus.designsystem.AiActivity.running--
+            }
         }
     }
 
@@ -90,13 +95,28 @@ fun AiOutput(state: AppState, task: AiTask, offline: (@Composable () -> Unit)? =
             }
             AiResult.NotConfigured -> {
                 if (offline != null) offline() else InfoBanner(
-                    "This needs an AI key. Add one in Settings, and allow sending page text.",
-                    actionLabel = "Settings",
+                    if (state.settings.aiConfigured) "AI is paused because sending page text is turned off." else "AI isn't connected yet. Add your Anthropic API key to turn it on.",
+                    actionLabel = "Connect AI",
                     onAction = { state.open(Screen.Settings) },
                 )
             }
             is AiResult.Refused -> InfoBanner(r.reason, icon = Icons.Filled.ErrorOutline)
-            is AiResult.Failure -> InfoBanner(r.message, icon = Icons.Filled.ErrorOutline)
+            is AiResult.Failure -> FailureView(state, r)
+        }
+    }
+}
+
+/** An error the person can act on: a plain sentence, what to do, and the technical detail on request. */
+@Composable
+private fun FailureView(state: AppState, f: AiResult.Failure) {
+    var open by remember { mutableStateOf(false) }
+    Column {
+        InfoBanner(f.message, icon = Icons.Filled.ErrorOutline, actionLabel = "Settings", onAction = { state.open(Screen.Settings) })
+        if (f.detail != null) {
+            com.manoj.nexus.designsystem.NexusTextButton(if (open) "Hide details" else "Show details", { open = !open })
+            if (open) SelectionContainer {
+                Text(f.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

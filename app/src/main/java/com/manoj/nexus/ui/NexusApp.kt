@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.manoj.nexus.designsystem.AiActivity
 import com.manoj.nexus.designsystem.Nexus
+import com.manoj.nexus.designsystem.NexusBackdrop
 import com.manoj.nexus.designsystem.NexusTheme
 import com.manoj.nexus.designsystem.ThemeChoice
 import com.manoj.nexus.ui.screens.AgentScreen
@@ -57,14 +59,19 @@ fun NexusApp(state: AppState) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else null
     val reduced = s.reduceMotionOverride || state.systemReducedMotion()
+    val screen = state.screen
+    // "AI is working" drives the theme shift: a request in flight, the ant researching, or an AI screen open.
+    val aiActive = AiActivity.running > 0 || state.ant is AntState.Foraging || state.showAssistant ||
+        screen is Screen.Agent || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
 
-    NexusTheme(dark = dark, highContrast = s.highContrast, reducedMotion = reduced, mode = s.mode, dynamicScheme = dynamic) {
+    NexusTheme(dark = dark, highContrast = s.highContrast, reducedMotion = reduced, mode = s.mode, dynamicScheme = dynamic, glass = s.glassTheme, aiActive = aiActive) {
         LaunchedEffect(s.dyslexiaReading, s.highContrast, s.simplifiedUi, dark) { state.browser.applyReadingStyle(dark) }
         BackHandler(enabled = true) {
             if (!state.back()) (context as? android.app.Activity)?.moveTaskToBack(true)
         }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Surface(Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxSize()) {
+                NexusBackdrop()
                 val motion = Nexus.motion
                 AnimatedContent(
                     targetState = state.screen,
