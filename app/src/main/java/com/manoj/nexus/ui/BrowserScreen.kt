@@ -235,7 +235,7 @@ private fun Omnibox(
             value = display,
             onValueChange = onQuery,
             singleLine = true,
-            placeholder = { Text("Search, type a site, or describe a goal") },
+            placeholder = { Text("Search, type a site, or describe a goal", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
             leadingIcon = if (editing || tab?.isHome != false) ({ Icon(Icons.Filled.Search, contentDescription = null) }) else null,
             supportingText = null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),

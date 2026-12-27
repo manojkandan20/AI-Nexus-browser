@@ -49,6 +49,11 @@ import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -167,7 +172,10 @@ fun HomePage(state: AppState) {
                 keyboardActions = KeyboardActions(onGo = { go() }),
                 trailingIcon = { NexusIconButton(Icons.AutoMirrored.Filled.Send, if (plan) "Plan it with Nexus" else "Ask Nexus Search", { go() }, enabled = goal.isNotBlank(), tint = MaterialTheme.colorScheme.primary) },
                 shape = RoundedCornerShape(Nexus.radii.md),
-                modifier = Modifier.fillMaxWidth(),
+                // A hardware or emulator Enter key sends too, not just the keyboard's action key.
+                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+                    if (e.key == Key.Enter && e.type == KeyEventType.KeyDown) { go(); true } else false
+                },
             )
             if (goal.isBlank() && !focus) {
                 Spacer(Modifier.height(sp.sm))
