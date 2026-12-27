@@ -91,3 +91,13 @@ jobs:
         with:
           name: e2e-screenshots
           path: e2e-out/
+
+      - name: Attach screenshots to the "latest-debug" pre-release
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -d e2e-out ]; then
+            (cd e2e-out && zip -q -r ../e2e-screenshots.zip .)
+            gh release upload latest-debug e2e-screenshots.zip --clobber
+          fi
