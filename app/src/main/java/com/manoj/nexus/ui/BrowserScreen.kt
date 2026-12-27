@@ -2,7 +2,13 @@ package com.manoj.nexus.ui
 
 import android.content.Intent
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,35 +28,38 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -58,76 +67,68 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
-import com.manoj.nexus.designsystem.AiActivity
-import com.manoj.nexus.designsystem.LocalAiActive
-import com.manoj.nexus.designsystem.glass
-import com.manoj.nexus.designsystem.glassFill
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import com.manoj.nexus.ai.IntentEngine
 import com.manoj.nexus.ai.hostOf
 import com.manoj.nexus.designsystem.ActionChip
+import com.manoj.nexus.designsystem.AiActivity
+import com.manoj.nexus.designsystem.LocalAiActive
 import com.manoj.nexus.designsystem.Mood
 import com.manoj.nexus.designsystem.Nexus
 import com.manoj.nexus.designsystem.NexusIconButton
+import com.manoj.nexus.designsystem.NexusListRow
+import com.manoj.nexus.designsystem.SectionHeader
+import com.manoj.nexus.designsystem.glassFill
 import com.manoj.nexus.ui.screens.AssistantSheet
 import com.manoj.nexus.ui.screens.LensSheet
 import com.manoj.nexus.ui.screens.MenuSheet
 import com.manoj.nexus.ui.screens.ModeMoodSheet
 
+/** The page (or Home) with one bar under it. The bar is the only place to type, on every screen of the browser. */
 @Composable
 fun BrowserScreen(state: AppState) {
     val browser = state.browser
     val tab = browser.active
     val focus = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val voice = rememberVoiceInput { spoken -> query = spoken; focus.clearFocus(); submit(state, spoken) }
+    var query by remember { mutableStateOf(TextFieldValue()) }
+    val voice = rememberVoiceInput { spoken -> editing = false; submit(state, spoken) }
+
+    fun edit(text: String) { query = TextFieldValue(text, TextRange(0, text.length)); editing = true }
+    fun stopEditing() { focus.clearFocus(); editing = false }
+    BackHandler(enabled = editing) { stopEditing() }
 
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .navigationBarsPadding()
             .imePadding(),
     ) {
-        Omnibox(
-            state = state,
-            editing = editing,
-            query = query,
-            onQuery = { query = it },
-            onEditing = { e ->
-                editing = e
-                if (e) query = tab?.url ?: ""
-            },
-            onSubmit = { text -> focus.clearFocus(); editing = false; submit(state, text) },
-            onVoice = voice,
-        )
         if (tab != null && tab.loading) {
             LinearProgressIndicator(
                 progress = { tab.progress / 100f },
@@ -136,15 +137,14 @@ fun BrowserScreen(state: AppState) {
                     .height(Nexus.sizes.progressHeight)
                     .semantics { contentDescription = "Loading ${tab.progress} percent" },
             )
-        } else if (AiActivity.running > 0 || state.ant is AntState.Foraging) {
-            // Nexus is thinking: an AI-coloured working bar, announced once.
+        } else if (AiActivity.running > 0) {
             LinearProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Nexus.sizes.progressHeight)
                     .semantics { contentDescription = "Nexus is working" },
-                color = Nexus.extra.aiAccent,
-                trackColor = AiViolet.copy(alpha = 0.25f),
+                color = Nexus.extra.aiText,
+                trackColor = MaterialTheme.colorScheme.outlineVariant,
             )
         } else Spacer(Modifier.height(Nexus.sizes.progressHeight))
 
@@ -152,7 +152,7 @@ fun BrowserScreen(state: AppState) {
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                editing -> SuggestionList(state, query, onPick = { focus.clearFocus(); editing = false; submit(state, it) })
+                editing -> BarChoices(state, query.text, onDone = { stopEditing() })
                 tab == null || tab.isHome -> HomePage(state)
                 else -> key(tab.id) {
                     AndroidView(
@@ -168,8 +168,21 @@ fun BrowserScreen(state: AppState) {
         val showNext = state.settings.mood != Mood.Focus && state.settings.predictiveNavigation &&
             tab != null && !tab.isHome && !editing && state.predictions.isNotEmpty()
         if (showNext) PredictionRow(state)
-        AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled && state.settings.reduceMotionOverride)
-        BottomBar(state)
+        if (!editing) AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
+
+        BarSurface(highContrast = state.settings.highContrast) {
+            when {
+                editing -> EditBar(
+                    query = query,
+                    onQuery = { query = it },
+                    onSend = { val t = query.text; stopEditing(); submit(state, t) },
+                    onClose = { stopEditing() },
+                    onVoice = voice,
+                )
+                tab == null || tab.isHome -> HomeBar(state, onType = { edit("") }, onVoice = voice)
+                else -> PageBar(state, tab, onType = { edit(tab.url) }, onVoice = voice)
+            }
+        }
     }
 
     if (state.showAssistant) AssistantSheet(state)
@@ -178,130 +191,305 @@ fun BrowserScreen(state: AppState) {
     browser.longPress?.let { LensSheet(state, it) }
 }
 
-/** Address bar input: a goal opens the agent, anything else is a URL or a search. */
-fun submit(state: AppState, text: String) {
-    val t = text.trim()
-    if (t.isEmpty()) return
-    when {
-        IntentEngine.looksLikeGoal(t) -> state.open(Screen.Agent(t))
-        // Answer-first search: a question or keywords open Nexus Search instead of a results page.
-        state.settings.answerFirst && isQuery(t) -> state.open(Screen.Search(t))
-        else -> state.go(t)
+// ------------------------------------------------------------------------------------------------
+// The bar: Home, page and typing
+// ------------------------------------------------------------------------------------------------
+
+/** The shared panel. It reaches under the system navigation bar so there is no gap below it. */
+@Composable
+private fun BarSurface(highContrast: Boolean, content: @Composable () -> Unit) {
+    Surface(
+        color = glassFill(strong = true),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(topStart = Nexus.radii.xl, topEnd = Nexus.radii.xl),
+        border = if (highContrast) BorderStroke(2.dp, MaterialTheme.colorScheme.outline) else null,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(Modifier.navigationBarsPadding().padding(horizontal = Nexus.spacing.sm, vertical = Nexus.spacing.md)) { content() }
     }
 }
 
-/** True when the text is a search, not an address. */
-fun isQuery(t: String): Boolean {
-    val s = t.trim()
-    if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("about:")) return false
-    if (!s.contains(' ') && android.util.Patterns.WEB_URL.matcher(s).matches()) return false
-    return true
+/** Home: a large bar, voice, and the four places with their names. */
+@Composable
+private fun HomeBar(state: AppState, onType: () -> Unit, onVoice: (() -> Unit)?) {
+    Column(verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+        Row(
+            Modifier.padding(horizontal = Nexus.spacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                onClick = onType,
+                shape = RoundedCornerShape(Nexus.radii.xl),
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                border = BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = Nexus.sizes.action)
+                    .semantics { role = Role.Button },
+            ) {
+                Box(Modifier.padding(horizontal = Nexus.spacing.xl, vertical = Nexus.spacing.md), contentAlignment = Alignment.CenterStart) {
+                    Text("Search or type a site", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            if (onVoice != null) Surface(
+                onClick = onVoice,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(Nexus.sizes.action).semantics { contentDescription = "Search by voice"; role = Role.Button },
+            ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Mic, contentDescription = null) } }
+        }
+        val tabs = state.browser.tabs.size
+        val places: List<@Composable (Modifier) -> Unit> = listOf(
+            { m -> Place("Tasks", m, { state.open(Screen.Tasks) }) { Icon(Icons.Filled.Checklist, contentDescription = null) } },
+            { m -> Place("Library", m, { state.open(Screen.Library) }) { Icon(Icons.Filled.Bookmarks, contentDescription = null) } },
+            { m -> Place("Tabs", m, { state.open(Screen.Tabs) }, spoken = "Tabs, $tabs open") { TabCount(tabs) } },
+            { m -> Place("More", m, { state.showMenu = true }) { Icon(Icons.Filled.Menu, contentDescription = null) } },
+        )
+        // With very large text four labels don't fit side by side, so they become two rows.
+        if (LocalDensity.current.fontScale >= 1.6f) {
+            places.chunked(2).forEach { pair -> Row(Modifier.fillMaxWidth()) { pair.forEach { it(Modifier.weight(1f)) } } }
+        } else {
+            Row(Modifier.fillMaxWidth()) { places.forEach { it(Modifier.weight(1f)) } }
+        }
+    }
 }
 
 @Composable
-private fun Omnibox(
-    state: AppState,
-    editing: Boolean,
-    query: String,
-    onQuery: (String) -> Unit,
-    onEditing: (Boolean) -> Unit,
-    onSubmit: (String) -> Unit,
-    onVoice: (() -> Unit)?,
-) {
-    val tab = state.browser.active
-    val focusRequester = remember { FocusRequester() }
+private fun Place(label: String, modifier: Modifier, onClick: () -> Unit, spoken: String = label, icon: @Composable () -> Unit) {
+    val wide = LocalDensity.current.fontScale >= 1.6f
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(Nexus.radii.lg),
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.heightIn(min = Nexus.sizes.action).semantics { role = Role.Button; if (spoken != label) contentDescription = spoken },
+    ) {
+        if (wide) Row(Modifier.padding(horizontal = Nexus.spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            icon(); Spacer(Modifier.width(Nexus.spacing.sm)); Text(label, style = MaterialTheme.typography.labelLarge)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            icon(); Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        }
+    }
+}
+
+/**
+ * On a page: Back, the site, Nexus, Tabs, More. Swipe it left or right to change tabs;
+ * TalkBack gets the same as actions, and the Tabs button does it by tapping.
+ */
+@Composable
+private fun PageBar(state: AppState, tab: com.manoj.nexus.browser.BrowserTab, onType: () -> Unit, onVoice: (() -> Unit)?) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun step(by: Int) {
+        val tabs = state.browser.tabs
+        val i = tabs.indexOf(tab)
+        if (tabs.size < 2 || i < 0) return
+        val next = tabs[(i + by + tabs.size) % tabs.size]
+        state.browser.switchTo(next)
+        if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        state.announce("Tab ${tabs.indexOf(next) + 1} of ${tabs.size}: ${next.title.ifBlank { "New tab" }}")
+    }
+    var drag by remember { mutableStateOf(0f) }
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = Nexus.spacing.sm, vertical = Nexus.spacing.xs),
+            .pointerInput(tab) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { if (drag < -120f) step(1) else if (drag > 120f) step(-1); drag = 0f },
+                    onDragCancel = { drag = 0f },
+                ) { _, dx -> drag += dx }
+            }
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Next tab") { step(1); true },
+                    CustomAccessibilityAction("Previous tab") { step(-1); true },
+                )
+            },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val secure = tab?.secure == true
-        if (!editing && tab != null && !tab.isHome) {
-            // Security is shown with an icon AND a word, never colour alone.
+        val ink = MaterialTheme.colorScheme.onSurface
+        NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { state.back() }, tint = ink)
+        SitePill(tab, onType, Modifier.weight(1f))
+        Spacer(Modifier.width(Nexus.spacing.sm))
+        NexusButton(onLongClick = onVoice?.let { v -> {
+            if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+            v()
+        } }) { state.showAssistant = true }
+        val count = state.browser.tabs.size
+        Surface(
+            onClick = { state.open(Screen.Tabs) },
+            shape = CircleShape,
+            color = Color.Transparent,
+            contentColor = ink,
+            modifier = Modifier.size(Nexus.sizes.touchTarget).semantics { contentDescription = "Tabs, $count open"; role = Role.Button },
+        ) { Box(contentAlignment = Alignment.Center) { TabCount(count) } }
+        NexusIconButton(Icons.Filled.Menu, "More", { state.showMenu = true }, tint = ink)
+    }
+}
+
+/** The site you are on. An open lock in the error colour, and words for TalkBack, mean the connection isn't secure. */
+@Composable
+private fun SitePill(tab: com.manoj.nexus.browser.BrowserTab, onClick: () -> Unit, modifier: Modifier) {
+    val site = hostOf(tab.url).ifBlank { tab.url }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(Nexus.radii.pill),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier
+            .heightIn(min = Nexus.sizes.omniboxHeight)
+            .semantics {
+                role = Role.Button
+                contentDescription = "Address and search. $site"
+                stateDescription = if (tab.secure) "Secure" else "Not secure"
+            },
+    ) {
+        Row(Modifier.padding(horizontal = Nexus.spacing.md), verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                if (secure) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                if (tab.secure) Icons.Filled.Lock else Icons.Filled.LockOpen,
                 contentDescription = null,
-                tint = if (secure) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = Nexus.spacing.sm).size(Nexus.sizes.iconSm),
+                tint = if (tab.secure) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(Nexus.sizes.iconSm),
             )
-        }
-        val display = when {
-            editing -> query
-            tab == null || tab.isHome -> ""
-            else -> hostOf(tab.url).ifBlank { tab.url }
-        }
-        TextField(
-            value = display,
-            onValueChange = onQuery,
-            singleLine = true,
-            placeholder = { Text("Search, type a site, or describe a goal", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-            leadingIcon = if (editing || tab?.isHome != false) ({ Icon(Icons.Filled.Search, contentDescription = null) }) else null,
-            supportingText = null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onGo = { onSubmit(query) }),
-            shape = RoundedCornerShape(Nexus.radii.pill),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                unfocusedContainerColor = glassFill(),
-                focusedContainerColor = glassFill(strong = true),
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = Nexus.sizes.omniboxHeight)
-                .then(
-                    // AI working: the address bar gets the AI gradient rim.
-                    if (LocalAiActive.current) Modifier.border(2.dp, Brush.linearGradient(listOf(Nexus.extra.aiAccent, MaterialTheme.colorScheme.primary, AiViolet)), RoundedCornerShape(Nexus.radii.pill))
-                    else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(Nexus.radii.pill)),
-                )
-                .focusRequester(focusRequester)
-                .onFocusChanged { if (it.isFocused != editing) onEditing(it.isFocused) }
-                .semantics {
-                    contentDescription = "Address and search"
-                    if (!editing && tab != null && !tab.isHome) stateDescription = (if (secure) "Secure. " else "Not secure. ") + display
-                },
-        )
-        if (editing && onVoice != null) NexusIconButton(Icons.Filled.Mic, "Search by voice", onVoice)
-        if (!editing && tab != null && !tab.isHome) {
-            if (tab.loading) NexusIconButton(Icons.Filled.Close, "Stop loading", { state.browser.stop() })
-            else NexusIconButton(Icons.Filled.Refresh, "Reload page", { state.browser.reload() })
+            Spacer(Modifier.width(Nexus.spacing.sm))
+            Text(site, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+/** Typing: the field takes the whole bar, right above the keyboard, and the choices show over it. */
 @Composable
-private fun SuggestionList(state: AppState, query: String, onPick: (String) -> Unit) {
+private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, onSend: () -> Unit, onClose: () -> Unit, onVoice: (() -> Unit)?) {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { requester.requestFocus() }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        NexusIconButton(Icons.Filled.Close, "Stop typing", onClose, tint = MaterialTheme.colorScheme.onSurface)
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            placeholder = { Text("Search or type a site") },
+            maxLines = 3,
+            shape = RoundedCornerShape(Nexus.radii.xl),
+            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onGo = { onSend() }),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(requester)
+                // A hardware Enter key sends too, not just the keyboard's action key.
+                .onPreviewKeyEvent { e -> if (e.key == Key.Enter && e.type == KeyEventType.KeyDown) { onSend(); true } else false }
+                .semantics { contentDescription = "Search or type a site" },
+        )
+        Spacer(Modifier.width(Nexus.spacing.sm))
+        if (query.text.isBlank() && onVoice != null) RoundAction(Icons.Filled.Mic, "Search by voice", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onVoice)
+        else RoundAction(Icons.Filled.ArrowUpward, "Send", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onSend)
+    }
+}
+
+@Composable
+private fun RoundAction(icon: ImageVector, label: String, fill: Color, ink: Color, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = fill, contentColor = ink, modifier = Modifier.size(Nexus.sizes.action).semantics { contentDescription = label; role = Role.Button }) {
+        Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null) }
+    }
+}
+
+/** The number of open tabs. The digit keeps its size at large text settings; TalkBack reads the count from the button. */
+@Composable
+private fun TabCount(count: Int) {
+    val size = with(LocalDensity.current) { 12.dp.toSp() }
+    Box(
+        Modifier.size(24.dp).border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (count > 99) "99" else count.toString(), fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Nexus on this page. The ring and the spoken label say when it is working; it doesn't flash or glow. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    val active = LocalAiActive.current
+    val shape = RoundedCornerShape(Nexus.radii.pill)
+    Box(
+        Modifier
+            .size(width = Nexus.sizes.action, height = Nexus.sizes.omniboxHeight)
+            .clip(shape)
+            .background(Nexus.extra.aiAccent)
+            .then(if (active) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, shape) else Modifier)
+            .combinedClickable(
+                onClickLabel = "Open Nexus",
+                onLongClickLabel = if (onLongClick != null) "Search by voice" else null,
+                onLongClick = onLongClick,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = if (active) "Nexus AI, working" else "Nexus AI" },
+        contentAlignment = Alignment.Center,
+    ) { Ant(width = 38.dp, color = Nexus.extra.onAiAccent, eye = Nexus.extra.aiAccent) }
+}
+
+// ------------------------------------------------------------------------------------------------
+// Choices while typing
+// ------------------------------------------------------------------------------------------------
+
+/** Enter searches the web or opens the site. Handing the words to Nexus is one tap away. */
+@Composable
+private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
     val q = query.trim()
-    val goal = IntentEngine.looksLikeGoal(q)
     val history = remember(q) {
         if (q.length < 2) state.store.history.distinctBy { it.url }.take(6)
         else state.store.history.filter { it.title.contains(q, true) || it.url.contains(q, true) }.distinctBy { it.url }.take(6)
     }
     val marks = remember(q) { state.store.bookmarks.filter { q.length >= 2 && (it.title.contains(q, true) || it.url.contains(q, true)) }.take(4) }
-    LazyColumn(Modifier.fillMaxSize()) {
+    fun run(i: BarIntent) { onDone(); runIntent(state, i, q) }
+    fun visit(url: String) { onDone(); state.go(url) }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = Nexus.spacing.gutter)) {
         if (q.isNotEmpty()) {
-            item {
-                SuggestionRow(
-                    icon = if (goal) Icons.Filled.AutoAwesome else Icons.Filled.Search,
-                    title = if (goal) "Ask Nexus to do this" else "Search for \"$q\"",
-                    subtitle = if (goal) q else state.settings.searchEngine.label,
-                    onClick = { onPick(q) },
-                )
-            }
-            if (!goal && q.contains(' ')) item {
-                SuggestionRow(Icons.Filled.TravelExplore, "Research this with the agent", q) { state.open(Screen.Agent(q)) }
-            }
+            val best = pickIntent(q)
+            item { Spacer(Modifier.height(Nexus.spacing.lg)) }
+            items(barChoices(q, state.aiOn), key = { "c" + it.name }) { i -> ChoiceCard(state, i, chosen = i == best) { run(i) } }
         }
-        items(marks, key = { "b" + it.url }) { b -> SuggestionRow(Icons.Filled.Star, b.title, b.url) { onPick(b.url) } }
-        items(history, key = { "h" + it.url + it.time }) { h -> SuggestionRow(Icons.Filled.History, h.title, h.url) { onPick(h.url) } }
+        if (marks.isNotEmpty() || history.isNotEmpty()) item { SectionHeader("Seen before") }
+        items(marks, key = { "b" + it.url }) { b -> NexusListRow(b.title.ifBlank { b.url }, supporting = hostOf(b.url), icon = Icons.Filled.Star, onClick = { visit(b.url) }) }
+        items(history, key = { "h" + it.url + it.time }) { h -> NexusListRow(h.title.ifBlank { h.url }, supporting = hostOf(h.url), icon = Icons.Filled.History, onClick = { visit(h.url) }) }
+        item { Spacer(Modifier.height(Nexus.spacing.lg)) }
     }
 }
 
 @Composable
-private fun SuggestionRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
-    com.manoj.nexus.designsystem.NexusListRow(title = title, supporting = subtitle, icon = icon, onClick = onClick)
+private fun ChoiceCard(state: AppState, intent: BarIntent, chosen: Boolean, onClick: () -> Unit) {
+    val (icon, title, line) = when (intent) {
+        BarIntent.Site -> Triple<ImageVector?, String, String>(Icons.Filled.Language, "Open the site", "Go straight to this address")
+        BarIntent.Task -> Triple<ImageVector?, String, String>(null, "Plan it with Nexus", "Steps you can check and follow")
+        BarIntent.Answer -> Triple<ImageVector?, String, String>(Icons.Filled.AutoAwesome, "Get an answer", "With the sites it came from")
+        BarIntent.Web -> Triple<ImageVector?, String, String>(Icons.Filled.Search, "Search the web", "With ${state.settings.searchEngine.label}")
+    }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().padding(bottom = Nexus.spacing.sm).semantics { role = Role.Button; if (chosen) stateDescription = "Enter does this" },
+    ) {
+        Row(Modifier.padding(horizontal = Nexus.spacing.lg, vertical = Nexus.spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            TrailNode(icon, amber = icon == null)
+            Spacer(Modifier.width(Nexus.spacing.lg))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (chosen) Text("Enter", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
 }
+
+// ------------------------------------------------------------------------------------------------
+// Above the bar on a page
+// ------------------------------------------------------------------------------------------------
 
 @Composable
 private fun PredictionRow(state: AppState) {
@@ -365,126 +553,6 @@ private fun FindBar(state: AppState) {
     }
 }
 
-/**
- * Toolbar, five slots in a fixed order (IA: primary navigation):
- * Back · Home · Nexus (AI, centre, emphasised) · Tabs · Menu.
- * Forward and page actions live in the menu's "This page" group.
- */
-@Composable
-private fun BottomBar(state: AppState) {
-    val tab = state.browser.active
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    fun step(by: Int) {
-        val tabs = state.browser.tabs
-        val i = tabs.indexOf(tab)
-        if (tabs.size < 2 || i < 0) return
-        val next = tabs[(i + by + tabs.size) % tabs.size]
-        state.browser.switchTo(next)
-        if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-        state.announce("Tab ${tabs.indexOf(next) + 1} of ${tabs.size}: ${next.title.ifBlank { "New tab" }}")
-    }
-    var drag by remember { mutableStateOf(0f) }
-    val voiceAsk = rememberVoiceInput { spoken -> submit(state, spoken) }
-    // Floating glass toolbar with a margin, so the backdrop shows around it.
-    // Swipe it left or right to move between tabs; TalkBack gets the same as actions.
-    Box(Modifier.padding(horizontal = Nexus.spacing.md, vertical = Nexus.spacing.sm)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(Nexus.sizes.bottomBarHeight)
-                .glass(RoundedCornerShape(Nexus.radii.xl))
-                .pointerInput(tab) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = { if (drag < -120f) step(1) else if (drag > 120f) step(-1); drag = 0f },
-                        onDragCancel = { drag = 0f },
-                    ) { _, dx -> drag += dx }
-                }
-                .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction("Next tab") { step(1); true },
-                        CustomAccessibilityAction("Previous tab") { step(-1); true },
-                    )
-                },
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NexusIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", { state.back() }, enabled = tab != null && (tab.canGoBack || !tab.isHome))
-            NexusIconButton(Icons.Filled.Home, "Home", { state.toBrowser(); state.browser.goHome() }, enabled = tab != null && !tab.isHome)
-            NexusButton(onLongClick = voiceAsk?.let { v -> {
-                if (state.settings.haptics) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                v()
-            } }) { state.showAssistant = true }
-            TabsButton(count = state.browser.tabs.size) { state.open(Screen.Tabs) }
-            NexusIconButton(Icons.Filled.Menu, "Menu", { state.showMenu = true })
-        }
-    }
-}
-
-/** The centre AI button: larger, filled with the AI accent, so the main action is obvious. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
-    val active = LocalAiActive.current
-    val reduced = Nexus.motion.reduced
-    val glow = if (active && !reduced) {
-        val t = rememberInfiniteTransition(label = "glow")
-        t.animateFloat(0.35f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a").value
-    } else if (active) 0.8f else 0f
-    Surface(
-        shape = RoundedCornerShape(Nexus.radii.pill),
-        color = Nexus.extra.aiAccent,
-        contentColor = Nexus.extra.onAiAccent,
-        border = if (glow > 0f) BorderStroke(3.dp, AiViolet.copy(alpha = glow)) else null,
-        modifier = Modifier
-            .height(Nexus.sizes.touchTarget)
-            .clip(RoundedCornerShape(Nexus.radii.pill))
-            .combinedClickable(
-                onClickLabel = "Open Nexus",
-                onLongClickLabel = if (onLongClick != null) "Ask by voice" else null,
-                onLongClick = onLongClick,
-                role = androidx.compose.ui.semantics.Role.Button,
-                onClick = onClick,
-            )
-            .semantics { contentDescription = if (active) "Nexus AI, working" else "Nexus AI" },
-    ) {
-        Row(Modifier.padding(horizontal = Nexus.spacing.lg), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(Nexus.sizes.iconSm))
-            Spacer(Modifier.width(Nexus.spacing.xs))
-            Text("Nexus", style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-@Composable
-private fun TabsButton(count: Int, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(Nexus.radii.sm),
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        modifier = Modifier
-            .size(Nexus.sizes.touchTarget)
-            .semantics { contentDescription = "Tabs, $count open" },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(26.dp)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(Nexus.radii.xs)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .size(22.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Nexus.radii.xs)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(if (count > 99) "99+" else count.toString(), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Clip)
-                }
-            }
-        }
-    }
-}
-
 /** Voice search with the system speech recogniser. Returns null if this phone has no recogniser. */
 @Composable
 fun rememberVoiceInput(onResult: (String) -> Unit): (() -> Unit)? {
@@ -501,10 +569,7 @@ fun rememberVoiceInput(onResult: (String) -> Unit): (() -> Unit)? {
         launcher.launch(
             Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a site, a search or a goal"),
+                .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a site or a search"),
         )
     }
 }
-
-/** Second AI colour, used with the teal accent in gradients. */
-val AiViolet = androidx.compose.ui.graphics.Color(0xFF7B2FF7)

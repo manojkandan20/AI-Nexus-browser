@@ -42,6 +42,8 @@ sealed interface Screen {
     data object Clipboard : Screen
     data object Research : Screen
     data class Search(val query: String) : Screen
+    data object Tasks : Screen
+    data object Library : Screen
     // AI Life Workspace
     data object Modules : Screen
     data object Goals : Screen
@@ -121,7 +123,12 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
         }
     }
 
-    fun open(s: Screen) { showMenu = false; showAssistant = false; showModePicker = false; stack.add(s) }
+    fun open(s: Screen) {
+        showMenu = false; showAssistant = false; showModePicker = false
+        // The answer page needs a connected AI. Without one, every search in the app is an ordinary web search.
+        if (s is Screen.Search && s.query.isNotBlank() && !aiOn) { go(browser.searchUrl(s.query), newTab = browser.active?.isHome == false); return }
+        stack.add(s)
+    }
     fun back(): Boolean {
         if (showModePicker) { showModePicker = false; return true }
         if (showAssistant) { showAssistant = false; return true }

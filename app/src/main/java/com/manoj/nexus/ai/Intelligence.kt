@@ -353,7 +353,7 @@ object IntentEngine {
             summary = "Here is a research plan. Open each step and I'll keep the results together in one workspace.",
             steps = steps,
             budget = budget,
-            notes = listOf("Made on your phone without AI. Add an AI key in Settings for a fuller plan with costs and an itinerary."),
+            notes = listOf("Made on your phone. Open each step to search it."),
         )
     }
 

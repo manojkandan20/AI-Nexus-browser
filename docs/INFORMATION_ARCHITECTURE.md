@@ -3,7 +3,35 @@
 AI Nexus is organised around three questions: **where am I** (the page), **what can Nexus do for me** (AI), and **what have I kept** (library).
 Each place in the app answers one of them, and every tool lives in exactly one place.
 
-## Primary navigation
+## 0.6: one bar, four places
+
+This section is current. The sections below it describe 0.5 and stay until those screens are redesigned.
+
+```
+Home                                      On a page
+┌──────────────────────────────┐          ┌──────────────────────────────┐
+│ What do you want to get done?│          │                              │
+│ [M] [N] [T] [W]   your sites │          │           Web page           │
+│ ● Unfinished goal            │          │                              │
+│ ⋮                            │          │                              │
+│ ● Page that changed          │          ├──────────────────────────────┤
+│ ⋮                            │          │ Next steps, or the ant's lane│
+│ 🐜                           │          ├──────────────────────────────┤
+├──────────────────────────────┤          │ ←  [🔒 site.com]  🐜  ▢3  ☰  │
+│ [Search or type a site]    🎤│          └──────────────────────────────┘
+│ Tasks   Library   Tabs   More│          Back · Site · Nexus · Tabs · More
+└──────────────────────────────┘
+```
+
+- **One bar.** Typing always happens at the bottom, above the keyboard. Enter opens an address or searches the web, always, with nothing to set up.
+  *Plan it with Nexus* is one tap away. *Get an answer* shows only if the person has connected their own AI. Rules: `ui/BarIntent.kt`.
+- **Nexus on a page.** What the page says, then: easier to read, listen, trust, save or watch, more. One amber action plans from the page, and *Ask about this page* is last, nearest the thumb.
+- **Tasks.** What Nexus is doing, what it watches, saved routines.
+- **Library.** Goals, workspaces, bookmarks, history, learning, what Nexus knows, and All modules.
+- **More.** This page, then Home, Tasks, Library, All modules, mode and mood, Settings.
+- **Moved off Home.** Module tiles are in Library, All modules. Mode and mood are in More. The daily discovery card is gone.
+
+## Primary navigation (0.5)
 
 ```
 ┌──────────────────────────────────────────────┐

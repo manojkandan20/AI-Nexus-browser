@@ -30,8 +30,8 @@ import com.manoj.nexus.ui.AppState
 import com.manoj.nexus.ui.Screen
 
 /* -------------------------------------------------------------------------------------------------
- * Information architecture of the AI Life Workspace. One source of truth, used by the home page,
- * the menu and the All modules hub, so a module is always found under the same name and group.
+ * Information architecture of the AI Life Workspace. One source of truth, used by the
+ * All modules hub, so a module is always found under the same name and group.
  * ----------------------------------------------------------------------------------------------- */
 
 data class Module(val title: String, val line: String, val icon: ImageVector, val screen: Screen)
@@ -72,12 +72,6 @@ val MODULE_GROUPS = listOf(
     )),
 )
 
-/** The eight flagship modules on the home page, in the order of the product vision. */
-val FLAGSHIP: List<Module> by lazy {
-    val all = MODULE_GROUPS.flatMap { it.modules }.associateBy { it.title }
-    listOf("Goal manager", "Research investigator", "Knowledge universe", "Decision lab", "Opportunity radar", "Digital twin", "Collaboration room", "Time machine").mapNotNull { all[it] }
-}
-
 @Composable
 fun ModulesScreen(state: AppState) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -86,7 +80,7 @@ fun ModulesScreen(state: AppState) {
             item { Text("Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             MODULE_GROUPS.forEach { g ->
                 item { SectionHeader(g.title) }
-                items(g.modules, key = { g.title + it.title }) { m -> NexusListRow(m.title, supporting = m.line, icon = m.icon, onClick = { state.open(m.screen) }) }
+                items(g.modules.filter { state.aiOn || it.title != "Nexus Search" }, key = { g.title + it.title }) { m -> NexusListRow(m.title, supporting = m.line, icon = m.icon, onClick = { state.open(m.screen) }) }
             }
             item { Spacer(Modifier.height(Nexus.spacing.xxl)) }
         }

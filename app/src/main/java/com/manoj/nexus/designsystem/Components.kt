@@ -86,7 +86,7 @@ fun NexusPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = Nexus.sizes.touchTarget),
+        modifier = modifier.heightIn(min = Nexus.sizes.action),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(Nexus.sizes.iconSm))
@@ -107,7 +107,7 @@ fun NexusSecondaryButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = Nexus.sizes.touchTarget),
+        modifier = modifier.heightIn(min = Nexus.sizes.action),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(Nexus.sizes.iconSm))

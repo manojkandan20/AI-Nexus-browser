@@ -319,7 +319,7 @@ fun CanvasDetailScreen(state: AppState, id: Long) {
                             "Give: Design direction, Material suggestions, Colour palette, Equipment needed, Cost estimate (ranges in INR, say they are rough), and kinds of suppliers to contact. Short Markdown."
                         val r = state.ai.completeImages("You are a design and project consultant. Be specific and practical. ${state.twinContext()}", prompt, jpegs)
                         if (r is AiResult.NotConfigured) AiResult.Success(buildString {
-                            append("On-device reading (add an AI key to analyse the pictures):\n\n")
+                            append("Read on your phone. Pictures are not analysed:\n\n")
                             if (colours.isNotEmpty()) append("Colour palette: ${colours.take(5).joinToString { "#%06X".format(it and 0xFFFFFF) }}\n\n")
                             val kw = TextTools.keywords(notes + " " + links, limit = 8)
                             if (kw.isNotEmpty()) append("Main themes: ${kw.joinToString(", ")}\n\n")

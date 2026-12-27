@@ -124,7 +124,7 @@ fun TwinScreen(state: AppState) {
                     val hits = store.memory.filter { m -> words.any { m.text.contains(it, true) } }
                     val pages = store.history.filter { h -> words.any { h.title.contains(it, true) } }.distinctBy { it.url }.take(5)
                     Column {
-                        InfoBanner("No AI key, so here are matching words from your memory and history.")
+                        InfoBanner("Here are matching words from your memory and history.")
                         hits.forEach { Text("• ${it.text}", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Nexus.spacing.xs)) }
                         pages.forEach { p -> NexusListRow(p.title, supporting = hostOf(p.url) + " · " + timeAgo(p.time), onClick = { state.go(p.url) }) }
                         if (hits.isEmpty() && pages.isEmpty()) Text("Nothing matched.", style = MaterialTheme.typography.bodyLarge)

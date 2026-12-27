@@ -147,7 +147,7 @@ private fun ConfidenceTab(state: AppState) {
                 SectionHeader("Latest answer: ${state.researchGoal.take(50)}")
                 ConfidenceCard(report)
             } else {
-                EmptyState("No answer to check yet", "Ask something in Nexus Search or run the investigator. Its confidence shows here and under the answer.", actionLabel = "Open Nexus Search", onAction = { state.open(Screen.Search("")) })
+                EmptyState("No answer to check yet", "Run the investigator on a topic. Its confidence shows here and under the answer.", actionLabel = "Open Nexus Search", onAction = { state.open(Screen.Search("")) })
             }
             if (page != null) {
                 SectionHeader("This page: ${page.title.take(40)}")

@@ -60,7 +60,7 @@ fun NexusApp(state: AppState) {
     } else null
     val reduced = s.reduceMotionOverride || state.systemReducedMotion()
     val screen = state.screen
-    // "AI is working" drives the theme shift: a request in flight, the ant researching, or an AI screen open.
+    // "AI is working" marks the Nexus button: a request in flight, the ant researching, or an AI screen open.
     val aiActive = AiActivity.running > 0 || state.ant is AntState.Foraging || state.showAssistant ||
         screen is Screen.Agent || screen is Screen.Search || screen is Screen.Investigator || screen is Screen.Reader || screen == Screen.Learn || screen == Screen.Research
 
@@ -96,6 +96,8 @@ fun NexusApp(state: AppState) {
                         Screen.Clipboard -> ClipboardScreen(state)
                         Screen.Research -> ResearchResultsScreen(state)
                         is Screen.Search -> com.manoj.nexus.ui.screens.SearchScreen(state, screen.query)
+                        Screen.Tasks -> com.manoj.nexus.ui.screens.TasksScreen(state)
+                        Screen.Library -> com.manoj.nexus.ui.screens.LibraryScreen(state)
                         Screen.Modules -> com.manoj.nexus.ui.screens.ModulesScreen(state)
                         Screen.Goals -> com.manoj.nexus.ui.screens.GoalsScreen(state)
                         is Screen.GoalDetail -> com.manoj.nexus.ui.screens.GoalDetailScreen(state, screen.id)
@@ -119,8 +121,6 @@ fun NexusApp(state: AppState) {
                         is Screen.Handoff -> com.manoj.nexus.ui.screens.HandoffScreen(state, screen.incoming)
                     }
                 }
-                // The ant runs around the screen while Nexus researches (above everything, passes touches through).
-                if (s.mascotEnabled) RoamingAnt(state.ant, onOpenResults = { state.open(Screen.Research) }, still = s.reduceMotionOverride)
                 // Invisible polite live region: short status lines for TalkBack ("Bookmark added", "3 duplicate tabs closed").
                 Text(
                     state.announcement,

@@ -97,7 +97,7 @@ fun SimulatorScreen(state: AppState) {
     var question by remember { mutableStateOf("What happens if I buy this laptop instead of renting it?") }
     val task = rememberAiTask()
     val results = Simulator.run(options.map { it.toOption() }, months.toInt())
-    val colors = listOf(MaterialTheme.colorScheme.primary, Nexus.extra.aiAccent, Nexus.extra.warning)
+    val colors = listOf(MaterialTheme.colorScheme.primary, Nexus.extra.aiText, Nexus.extra.warning)
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         NexusTopBar("Future simulator", onBack = { state.back() })
@@ -287,7 +287,7 @@ fun LearnScreen(state: AppState) {
                         })
                     }
                 }
-                AiOutput(state, task, offline = { InfoBanner("Without an AI key you can still use the flashcards and quiz below, made on your phone.") }, busyLabel = "Preparing your lesson…")
+                AiOutput(state, task, offline = { InfoBanner("The flashcards and quiz below are made on your phone.") }, busyLabel = "Preparing your lesson…")
                 SectionHeader("Practise")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
                     NexusChip("Flashcards (${cards.size})", mode == 0, { mode = 0 })
@@ -347,7 +347,7 @@ fun LearnScreen(state: AppState) {
 private fun Flashcard(front: String, back: String) {
     var flipped by remember { mutableStateOf(false) }
     NexusCard(onClick = { flipped = !flipped }, modifier = Modifier.padding(bottom = Nexus.spacing.sm).semantics { stateDescription = if (flipped) "Showing answer" else "Showing question" }) {
-        Text(if (flipped) "Answer" else "Fill the blank", style = MaterialTheme.typography.labelLarge, color = Nexus.extra.aiAccent)
+        Text(if (flipped) "Answer" else "Fill the blank", style = MaterialTheme.typography.labelLarge, color = Nexus.extra.aiText)
         Text(if (flipped) back else front, style = MaterialTheme.typography.bodyLarge)
         Text(if (flipped) "Tap to see the question" else "Tap to see the answer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

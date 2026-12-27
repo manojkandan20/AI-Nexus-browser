@@ -3,10 +3,18 @@
 **Don't just browse. Achieve.**
 
 An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, on a custom token-based design system
-(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) a readable glass theme that shifts colour while AI works, and a documented information architecture ([docs/INFORMATION_ARCHITECTURE.md](docs/INFORMATION_ARCHITECTURE.md)). It is a real browser (Android WebView) with an AI layer on top.
+(see [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)) a contrast-checked palette where indigo is you and amber is Nexus, and a documented information architecture ([docs/INFORMATION_ARCHITECTURE.md](docs/INFORMATION_ARCHITECTURE.md)). It is a real browser (Android WebView) with an AI layer on top.
 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
+
+## What's new in 0.6: one bar
+
+- **One bar, at the bottom.** Type and press Enter: an address opens, anything else searches the web. Nothing to set up. Tap *Plan it with Nexus* to hand it over.
+- **A calmer Home.** One question, your four sites and a trail of what you left unfinished. Tasks, Library, Tabs and More are always named.
+- **Colour with one meaning.** Indigo is you, amber is Nexus. The glass theme is now optional.
+- **Easier to read.** Atkinson Hyperlegible Next, larger main buttons, and a layout that holds at 200% text.
+- **The ant stays off the page.** It walks its own lane, only while a task runs.
 
 ## What's new in 0.5: the AI Life Workspace
 

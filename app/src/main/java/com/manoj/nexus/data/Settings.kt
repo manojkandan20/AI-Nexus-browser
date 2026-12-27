@@ -37,7 +37,7 @@ class SettingsStore(context: Context) {
 
     var highContrast by boolPref("high_contrast", false)
     /** Frosted-glass panels over a soft colour backdrop. Off means solid surfaces. */
-    var glassTheme by boolPref("glass", true)
+    var glassTheme by boolPref("glass", false)
     /** null means "follow the system animation setting". */
     var reduceMotionOverride by boolPref("reduce_motion", false)
     var dynamicColor by boolPref("dynamic_color", false)
@@ -59,8 +59,6 @@ class SettingsStore(context: Context) {
     var priceWatch by boolPref("price_watch", true)
     var onboarded by boolPref("onboarded", false)
     var mascotEnabled by boolPref("mascot", true)
-    /** Nexus Search: questions open an answer page with sources instead of a list of links. */
-    var answerFirst by boolPref("answer_first", true)
     var haptics by boolPref("haptics", true)
 
     var aiModel by stringPref("ai_model", DEFAULT_MODEL)
