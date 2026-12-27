@@ -71,7 +71,7 @@ fun TabsScreen(state: AppState) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         var more by remember { mutableStateOf(false) }
-        NexusTopBar("${tabs.size} tabs", onBack = { state.back() }) {
+        NexusTopBar(if (tabs.size == 1) "1 tab" else "${tabs.size} tabs", onBack = { state.back() }) {
             NexusIconButton(Icons.Filled.Add, "New tab", { browser.newTab(); state.toBrowser() })
             Box {
                 NexusIconButton(Icons.Filled.MoreVert, "More tab actions", { more = true })
@@ -160,7 +160,7 @@ fun TabsScreen(state: AppState) {
                 Column(Modifier.padding(horizontal = Nexus.spacing.gutter)) {
                     SectionHeader("Last session")
                     NexusListRow(
-                        title = "Restore ${state.store.lastSession.size} tabs",
+                        title = if (state.store.lastSession.size == 1) "Restore 1 tab" else "Restore ${state.store.lastSession.size} tabs",
                         icon = Icons.Filled.Restore,
                         onClick = { browser.openAll(state.store.lastSession.toList()); state.toBrowser() },
                     )
