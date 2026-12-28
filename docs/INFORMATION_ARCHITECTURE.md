@@ -27,6 +27,8 @@ Home                                      On a page
   *Plan it with Nexus* is one tap away. *Get an answer* shows only if the person has connected their own AI. Rules: `ui/BarIntent.kt`.
 - **Nexus on a page.** What the page says, then: easier to read, listen, trust, save or watch, more. One amber action plans from the page, and *Ask about this page* is last, nearest the thumb.
 - **Tasks.** What Nexus is doing, what it watches, saved routines.
+- **A task.** Say it, check the plan, follow the trail. The plan lists the steps and what Nexus can and never does. Going step by step, Nexus opens each
+  search in one tab, shows *Step 2 of 5* above the bar there, and keeps the place after a restart (`ai/AgentTask.kt`). With a connected AI it can also research by itself.
 - **Library.** Goals, workspaces, bookmarks, history, learning, what Nexus knows, and All modules.
 - **More.** This page, then Home, Tasks, Library, All modules, mode and mood, Settings.
 - **Moved off Home.** Module tiles are in Library, All modules. Mode and mood are in More. The daily discovery card is gone.

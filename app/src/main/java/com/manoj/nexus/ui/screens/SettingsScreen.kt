@@ -199,8 +199,8 @@ fun SettingsScreen(state: AppState) {
     if (confirmWipe) AlertDialog(
         onDismissRequest = { confirmWipe = false },
         title = { Text("Delete all your data?") },
-        text = { Text("History, bookmarks, workspaces, memory, page versions, prices and clipboard are deleted from this phone. Your AI key and settings stay.") },
-        confirmButton = { NexusTextButton("Delete everything", { state.store.wipeEverything(); confirmWipe = false; state.announce("All data deleted") }) },
+        text = { Text("History, bookmarks, workspaces, goals, watched pages, your open plan, memory, page versions, prices and clipboard are deleted from this phone. Your AI key and settings stay.") },
+        confirmButton = { NexusTextButton("Delete everything", { state.store.wipeEverything(); state.life.wipe(); state.saveTask(null); confirmWipe = false; state.announce("All data deleted") }) },
         dismissButton = { NexusTextButton("Cancel", { confirmWipe = false }) },
     )
 }
@@ -250,7 +250,7 @@ private fun summary(state: AppState, sec: SettingsSection): String {
         ).joinToString(" · ")
         SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.6"
+        SettingsSection.About -> "Version 0.7"
     }
 }
 

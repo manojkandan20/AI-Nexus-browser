@@ -66,6 +66,9 @@ class SettingsStore(context: Context) {
     /** Allow sending page text to the AI provider. Asked once, can be turned off any time. */
     var aiConsent by boolPref("ai_consent", false)
 
+    /** The plan the person is working through, as JSON. Empty when there is none. */
+    var agentTask by stringPref("agent_task", "")
+
     private var encryptedKey by stringPref("ai_key_enc", "")
 
     /** Why the saved key couldn't be read back, if it couldn't. Shown in Settings. */
