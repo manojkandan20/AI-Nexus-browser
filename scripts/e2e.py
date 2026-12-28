@@ -13,9 +13,18 @@ OUT = "e2e-out"
 os.makedirs(OUT, exist_ok=True)
 report, failures = [], []
 n = 0
+T0 = time.time()
+
+def log(text):
+    """Printed straight away with the time, so a slow or stuck step shows in the live log."""
+    print(f"[{time.time() - T0:6.0f}s] {text}", flush=True)
 
 def adb(*a, check=True):
-    r = subprocess.run(["adb", *a], capture_output=True, text=True)
+    try:
+        r = subprocess.run(["adb", *a], capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        log("adb took over 60 s: " + " ".join(a))
+        return ""
     if check and r.returncode != 0:
         print(r.stdout, r.stderr)
     return r.stdout
@@ -25,7 +34,12 @@ def alive():
 
 def dump():
     for _ in range(4):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        # Remove the old dump first: if this one fails, a stale screen must not pass for the new one.
+        adb("shell", "rm", "-f", "/sdcard/ui.xml", check=False)
+        began = time.time()
+        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False).strip()
+        if time.time() - began > 8:
+            log(f"reading the screen took {time.time() - began:.0f} s: {said[:120]}")
         x = adb("shell", "cat", "/sdcard/ui.xml", check=False)
         if "<hierarchy" in x:
             return ET.fromstring(x[x.index("<hierarchy"):])
@@ -69,7 +83,7 @@ def shot(name, expect=None):
     n += 1
     path = f"{OUT}/{n:02d}-{name}.png"
     with open(path, "wb") as f:
-        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
     ok = alive()
     if not ok:
         failures.append(f"App not running at step '{name}'")
@@ -79,6 +93,7 @@ def shot(name, expect=None):
         if not seen:
             failures.append(f"Step '{name}': expected '{expect}' on screen")
     report.append(f"{n:02d} {name}: {'running' if ok else 'CRASHED'}" + ("" if expect is None else f", '{expect}' {'shown' if seen else 'MISSING'}"))
+    log(report[-1])
 
 def tap_scroll(label, exact=False, wait=2, required=True, swipes=10):
     """Scrolls down until the label shows, then taps it. Closes the keyboard first, so swipes don't type."""
