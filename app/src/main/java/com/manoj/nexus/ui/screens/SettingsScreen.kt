@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.manoj.nexus.data.SearchEngine
 import com.manoj.nexus.data.SettingsStore
+import com.manoj.nexus.data.WebAi
 import com.manoj.nexus.designsystem.InfoBanner
 import com.manoj.nexus.designsystem.Nexus
 import com.manoj.nexus.designsystem.NexusChip
@@ -174,6 +175,10 @@ fun SettingsScreen(state: AppState) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
                         SearchEngine.entries.forEach { e -> NexusChip(e.label, s.searchEngine == e, { s.searchEngine = e }) }
                     }
+                    Text("Ask AI with", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = Nexus.spacing.sm))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+                        WebAi.entries.forEach { a -> NexusChip(a.label, s.webAi == a, { s.webAi = a }) }
+                    }
                     ToggleRow("Block third-party cookies", s.blockThirdPartyCookies, { s.blockThirdPartyCookies = it; web() })
                     ToggleRow("JavaScript", s.javascriptEnabled, { s.javascriptEnabled = it; web() }, supporting = "Most sites need it. AI page reading also needs it.")
 
@@ -189,7 +194,7 @@ fun SettingsScreen(state: AppState) {
 
                 }
                 SettingsSection.About -> {
-                    Text("AI Nexus Browser 0.5 · Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium)
+                    Text("AI Nexus Browser 0.7 · Beyond browsing. From intent to achievement.", style = MaterialTheme.typography.bodyMedium)
                     Text("Built with the Nexus Design System: 4dp spacing grid, 48dp touch targets, WCAG-checked colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -248,9 +253,9 @@ private fun summary(state: AppState, sec: SettingsSection): String {
             "High contrast".takeIf { s.highContrast }, "Reduced motion".takeIf { s.reduceMotionOverride },
             "Dyslexia-friendly".takeIf { s.dyslexiaReading }, "Text ${s.webTextZoom}%",
         ).joinToString(" · ")
-        SettingsSection.Browsing -> s.searchEngine.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
+        SettingsSection.Browsing -> s.searchEngine.label + " · " + s.webAi.label + if (s.blockThirdPartyCookies) " · third-party cookies blocked" else ""
         SettingsSection.Privacy -> if (s.learnFromBrowsing) "Learning from browsing is on" else "Learning from browsing is off"
-        SettingsSection.About -> "Version 0.6"
+        SettingsSection.About -> "Version 0.7"
     }
 }
 

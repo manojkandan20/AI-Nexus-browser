@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -92,7 +93,8 @@ import com.manoj.nexus.ai.TextTools
 import com.manoj.nexus.ai.TrustAnalyzer
 import com.manoj.nexus.browser.LongPressTarget
 import com.manoj.nexus.data.MemoryKind
-import com.manoj.nexus.designsystem.InfoBanner
+import com.manoj.nexus.data.pageQuestion
+import com.manoj.nexus.data.webAiUrl
 import com.manoj.nexus.designsystem.Mood
 import com.manoj.nexus.designsystem.Nexus
 import com.manoj.nexus.designsystem.NexusChip
@@ -184,6 +186,9 @@ private fun NexusOverview(state: AppState, tab: com.manoj.nexus.browser.BrowserT
         }
     }
     Spacer(Modifier.height(Nexus.spacing.sm))
+    SheetRow(Icons.Filled.AutoAwesome, "Summarise with AI", "Opens ${state.settings.webAi.label} with this page's address") {
+        askWebAi(state, "Summarise this page in simple words.")
+    }
     SheetRow(Icons.Filled.FormatSize, NexusPage.Read.title, "Summary, simple words, translate") { onOpen(NexusPage.Read) }
     if (state.speaking) SheetRow(Icons.Filled.Stop, "Stop listening", "Nexus is reading the page aloud") { state.stopSpeaking() }
     else SheetRow(Icons.AutoMirrored.Filled.VolumeUp, "Listen", "Hear the page read aloud") { page?.let { state.speak(it.title + ". " + it.text) } }
@@ -330,6 +335,14 @@ private fun TrustSection(state: AppState) {
     NexusSecondaryButton("Compare with my other tabs", { state.open(Screen.Research) }, icon = Icons.Filled.Search)
 }
 
+/** Asks about the open page in a new tab, so the page itself stays where it was. */
+private fun askWebAi(state: AppState, question: String) {
+    val tab = state.browser.active ?: return
+    val url = webAiUrl(state.settings.webAi, pageQuestion(question, tab.title, tab.url))
+    state.showAssistant = false
+    state.go(url, newTab = true)
+}
+
 @Composable
 private fun AskSection(state: AppState) {
     val page = state.browser.active?.page
@@ -338,27 +351,26 @@ private fun AskSection(state: AppState) {
     OutlinedTextField(q, { q = it }, label = { Text("Ask about this page") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
     Spacer(Modifier.height(Nexus.spacing.sm))
     Row(horizontalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
+        // No connected AI: the question goes to the AI on the web instead.
         NexusPrimaryButton("Ask", {
-            task.run {
+            if (!state.aiOn) askWebAi(state, q) else task.run {
                 state.ask(
                     "You answer questions about the web page the person is reading. Use the page first and say when the page doesn't cover it. Keep it short. ${state.twinContext()}",
                     "Question: $q\n\nPage: ${page?.title}\n${clip(page?.text ?: "")}",
                 )
             }
-        }, enabled = q.isNotBlank() && page != null)
+        }, enabled = q.isNotBlank() && (page != null || !state.aiOn))
         NexusSecondaryButton("Use my selection", {
             state.browser.selectedText { sel -> if (sel.isNotBlank()) q = "Explain this: \"${sel.take(1500)}\"" else state.announce("Select some text on the page first.") }
         })
     }
-    AiOutput(state, task, offline = {
-        // Offline answer: the sentences on the page that best match the question.
-        val words = TextTools.contentWords(q).toSet()
-        val best = page?.let { p -> TextTools.sentences(p.text).sortedByDescending { s -> TextTools.contentWords(s).count { it in words } }.take(3) } ?: emptyList()
-        Column {
-            InfoBanner("Here are the lines on the page that best match your question.")
-            best.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = Nexus.spacing.sm)) }
-        }
-    })
+    if (state.aiOn) AiOutput(state, task)
+    else Text(
+        "${state.settings.webAi.label} answers in a new tab. It gets your question and this page's title and address, so it works best on public pages.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Nexus.spacing.md),
+    )
 }
 
 @Composable

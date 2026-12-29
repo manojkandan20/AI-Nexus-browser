@@ -117,10 +117,13 @@ fun BrowserScreen(state: AppState) {
     val focus = LocalFocusManager.current
     var editing by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf(TextFieldValue()) }
-    val voice = rememberVoiceInput { spoken -> editing = false; submit(state, spoken) }
+    // True after tapping Ask AI: the same bar, but Enter asks the AI instead of searching.
+    var asking by remember { mutableStateOf(false) }
 
-    fun edit(text: String) { query = TextFieldValue(text, TextRange(0, text.length)); editing = true }
-    fun stopEditing() { focus.clearFocus(); editing = false }
+    fun edit(text: String, ask: Boolean = false) { query = TextFieldValue(text, TextRange(0, text.length)); asking = ask; editing = true }
+    fun stopEditing() { focus.clearFocus(); editing = false; asking = false }
+    fun send(text: String) { val intent = pickIntent(text, asking); stopEditing(); runIntent(state, intent, text) }
+    val voice = rememberVoiceInput { spoken -> send(spoken) }
     BackHandler(enabled = editing) { stopEditing() }
 
     Column(
@@ -152,7 +155,7 @@ fun BrowserScreen(state: AppState) {
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
-                editing -> BarChoices(state, query.text, onDone = { stopEditing() })
+                editing -> BarChoices(state, query.text, asking, onDone = { stopEditing() })
                 tab == null || tab.isHome -> HomePage(state)
                 else -> key(tab.id) {
                     AndroidView(
@@ -174,12 +177,13 @@ fun BrowserScreen(state: AppState) {
             when {
                 editing -> EditBar(
                     query = query,
+                    hint = if (asking) "Ask AI anything" else "Search or type a site",
                     onQuery = { query = it },
-                    onSend = { val t = query.text; stopEditing(); submit(state, t) },
+                    onSend = { send(query.text) },
                     onClose = { stopEditing() },
                     onVoice = voice,
                 )
-                tab == null || tab.isHome -> HomeBar(state, onType = { edit("") }, onVoice = voice)
+                tab == null || tab.isHome -> HomeBar(state, onType = { edit("") }, onAsk = { edit("", ask = true) }, onVoice = voice)
                 else -> PageBar(state, tab, onType = { edit(tab.url) }, onVoice = voice)
             }
         }
@@ -209,9 +213,9 @@ private fun BarSurface(highContrast: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-/** Home: a large bar, voice, and the four places with their names. */
+/** Home: a large bar, voice, Ask AI, and the four places with their names. */
 @Composable
-private fun HomeBar(state: AppState, onType: () -> Unit, onVoice: (() -> Unit)?) {
+private fun HomeBar(state: AppState, onType: () -> Unit, onAsk: () -> Unit, onVoice: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(Nexus.spacing.sm)) {
         Row(
             Modifier.padding(horizontal = Nexus.spacing.xs),
@@ -240,6 +244,23 @@ private fun HomeBar(state: AppState, onType: () -> Unit, onVoice: (() -> Unit)?)
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(Nexus.sizes.action).semantics { contentDescription = "Search by voice"; role = Role.Button },
             ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Mic, contentDescription = null) } }
+        }
+        Surface(
+            onClick = onAsk,
+            shape = RoundedCornerShape(Nexus.radii.xl),
+            color = Nexus.extra.aiAccent,
+            contentColor = Nexus.extra.onAiAccent,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Nexus.spacing.xs)
+                .heightIn(min = Nexus.sizes.action)
+                .semantics { role = Role.Button },
+        ) {
+            Row(Modifier.padding(horizontal = Nexus.spacing.xl, vertical = Nexus.spacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(Nexus.spacing.sm))
+                Text("Ask AI", style = MaterialTheme.typography.titleMedium)
+            }
         }
         val tabs = state.browser.tabs.size
         val places: List<@Composable (Modifier) -> Unit> = listOf(
@@ -362,7 +383,7 @@ private fun SitePill(tab: com.manoj.nexus.browser.BrowserTab, onClick: () -> Uni
 
 /** Typing: the field takes the whole bar, right above the keyboard, and the choices show over it. */
 @Composable
-private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, onSend: () -> Unit, onClose: () -> Unit, onVoice: (() -> Unit)?) {
+private fun EditBar(query: TextFieldValue, hint: String, onQuery: (TextFieldValue) -> Unit, onSend: () -> Unit, onClose: () -> Unit, onVoice: (() -> Unit)?) {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocus() }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -370,7 +391,7 @@ private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, on
         OutlinedTextField(
             value = query,
             onValueChange = onQuery,
-            placeholder = { Text("Search or type a site") },
+            placeholder = { Text(hint) },
             maxLines = 3,
             shape = RoundedCornerShape(Nexus.radii.xl),
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline),
@@ -381,7 +402,7 @@ private fun EditBar(query: TextFieldValue, onQuery: (TextFieldValue) -> Unit, on
                 .focusRequester(requester)
                 // A hardware Enter key sends too, not just the keyboard's action key.
                 .onPreviewKeyEvent { e -> if (e.key == Key.Enter && e.type == KeyEventType.KeyDown) { onSend(); true } else false }
-                .semantics { contentDescription = "Search or type a site" },
+                .semantics { contentDescription = hint },
         )
         Spacer(Modifier.width(Nexus.spacing.sm))
         if (query.text.isBlank() && onVoice != null) RoundAction(Icons.Filled.Mic, "Search by voice", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, onVoice)
@@ -438,7 +459,7 @@ private fun NexusButton(onLongClick: (() -> Unit)? = null, onClick: () -> Unit) 
 
 /** Enter searches the web or opens the site. Handing the words to Nexus is one tap away. */
 @Composable
-private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
+private fun BarChoices(state: AppState, query: String, asking: Boolean, onDone: () -> Unit) {
     val q = query.trim()
     val history = remember(q) {
         if (q.length < 2) state.store.history.distinctBy { it.url }.take(6)
@@ -449,9 +470,9 @@ private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
     fun visit(url: String) { onDone(); state.go(url) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Nexus.spacing.gutter)) {
         if (q.isNotEmpty()) {
-            val best = pickIntent(q)
+            val best = pickIntent(q, asking)
             item { Spacer(Modifier.height(Nexus.spacing.lg)) }
-            items(barChoices(q, state.aiOn), key = { "c" + it.name }) { i -> ChoiceCard(state, i, chosen = i == best) { run(i) } }
+            items(barChoices(q, state.aiOn, asking), key = { "c" + it.name }) { i -> ChoiceCard(state, i, chosen = i == best) { run(i) } }
         }
         if (marks.isNotEmpty() || history.isNotEmpty()) item { SectionHeader("Seen before") }
         items(marks, key = { "b" + it.url }) { b -> NexusListRow(b.title.ifBlank { b.url }, supporting = hostOf(b.url), icon = Icons.Filled.Star, onClick = { visit(b.url) }) }
@@ -464,6 +485,7 @@ private fun BarChoices(state: AppState, query: String, onDone: () -> Unit) {
 private fun ChoiceCard(state: AppState, intent: BarIntent, chosen: Boolean, onClick: () -> Unit) {
     val (icon, title, line) = when (intent) {
         BarIntent.Site -> Triple<ImageVector?, String, String>(Icons.Filled.Language, "Open the site", "Go straight to this address")
+        BarIntent.Ai -> Triple<ImageVector?, String, String>(Icons.Filled.AutoAwesome, "Ask AI", "An answer from ${state.settings.webAi.label}")
         BarIntent.Task -> Triple<ImageVector?, String, String>(null, "Plan it with Nexus", "Steps you can check and follow")
         BarIntent.Answer -> Triple<ImageVector?, String, String>(Icons.Filled.AutoAwesome, "Get an answer", "With the sites it came from")
         BarIntent.Web -> Triple<ImageVector?, String, String>(Icons.Filled.Search, "Search the web", "With ${state.settings.searchEngine.label}")

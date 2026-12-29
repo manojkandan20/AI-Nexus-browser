@@ -18,13 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -154,13 +154,13 @@ private fun unfinishedStops(state: AppState): List<TrailStop> {
 
 private fun pages(n: Int) = if (n == 1) "1 page" else "$n pages"
 
-/** First visit: one search and two plans to try. All of them work straight away. */
+/** First visit: one search, one question for the AI and one plan to try. All of them work straight away. */
 private fun firstStops(state: AppState): List<TrailStop> {
     fun stop(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, line: String, intent: BarIntent) = TrailStop(icon, text, line) { runIntent(state, intent, text) }
     return listOf(
         stop(Icons.Filled.Search, "How does UPI work?", "Search the web", BarIntent.Web),
+        stop(Icons.Filled.AutoAwesome, "Explain AI agents in simple words", "Get an answer from AI", BarIntent.Ai),
         stop(Icons.Filled.Route, "Plan a three-day family trip under ₹20,000", "Nexus makes a plan and you check it", BarIntent.Task),
-        stop(Icons.Filled.School, "Learn the basics of AI agents", "Nexus lists what to learn first", BarIntent.Task),
     )
 }
 
