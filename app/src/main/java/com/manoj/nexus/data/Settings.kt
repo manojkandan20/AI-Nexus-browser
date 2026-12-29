@@ -23,6 +23,20 @@ enum class SearchEngine(val label: String, val template: String) {
     Brave("Brave Search", "https://search.brave.com/search?q=%s"),
 }
 
+/** Where "Ask AI" goes. Each one answers on its own web page, so nothing has to be set up in the app. */
+enum class WebAi(val label: String, val template: String) {
+    Google("Google AI Mode", "https://www.google.com/search?udm=50&q=%s"),
+    Perplexity("Perplexity", "https://www.perplexity.ai/search?q=%s"),
+    DuckDuckGo("Duck.ai", "https://duckduckgo.com/?ia=chat&q=%s"),
+}
+
+fun webAiUrl(ai: WebAi, question: String): String =
+    ai.template.replace("%s", java.net.URLEncoder.encode(question.trim(), "UTF-8"))
+
+/** A question about a page. Only the title and address go along, never the page's text. */
+fun pageQuestion(question: String, title: String, url: String): String =
+    question.trim() + "\n\nPage: " + (if (title.isBlank()) "" else title.trim() + " ") + url.substringBefore('#')
+
 /**
  * All preferences, observable by Compose. Backed by SharedPreferences.
  * The AI key is encrypted with a key held in the Android Keystore, so it is never stored in plain text.
@@ -34,6 +48,7 @@ class SettingsStore(context: Context) {
     var mode by pref("mode", NexusMode.Explore.name) { v -> NexusMode.valueOf(v) }
     var mood by pref("mood", Mood.Default.name) { v -> Mood.valueOf(v) }
     var searchEngine by pref("search", SearchEngine.DuckDuckGo.name) { v -> SearchEngine.valueOf(v) }
+    var webAi by pref("web_ai", WebAi.Google.name) { v -> WebAi.valueOf(v) }
 
     var highContrast by boolPref("high_contrast", false)
     /** Frosted-glass panels over a soft colour backdrop. Off means solid surfaces. */

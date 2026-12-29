@@ -147,6 +147,14 @@ shot("bar-choices", "Search the web")
 key("KEYCODE_ENTER"); time.sleep(7)
 shot("web-search", "Address and search")
 
+# 3b. Ask AI needs no key: the same bar, but Enter asks the AI
+start()
+tap("Ask AI", exact=True, wait=1)
+type_text("what is upi")
+shot("ask-ai", "An answer from")
+key("KEYCODE_ENTER"); time.sleep(10)
+shot("ask-ai-answer", "Address and search")
+
 # 4. Plan it with Nexus
 start()
 type_in_bar("plan a family trip to Coorg")
@@ -184,7 +192,7 @@ shot("web-page", "example.com")
 
 # 6. Nexus sheet on the page
 tap("Nexus AI", wait=2)
-shot("nexus-sheet", "Plan something from this page")
+shot("nexus-sheet", "Summarise with AI")
 tap("Make it easier to read", wait=2)
 shot("nexus-read", "Simple language")
 tap("Summary", exact=True, wait=3)

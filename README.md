@@ -8,6 +8,13 @@ An AI-native Android browser built with Kotlin, Jetpack Compose and Material 3, 
 AI features use Claude through the official Anthropic Java SDK, with your own API key. **Without a key every feature still works**,
 using simpler on-device tools, and the app says which one you're getting. Nothing is faked.
 
+## What's new in 0.7: Ask AI, no key
+
+- **Ask AI on Home.** Tap it, type, press Enter. The answer opens as a page. No key, no set-up.
+- **Search stays simple.** Enter in the normal bar still opens a site or searches the web.
+- **Summarise with AI** on any page: tap the ant. It sends only the page's title and address, so it works on public pages.
+- **Pick your AI** in Settings → Browsing: Google AI Mode, Perplexity or Duck.ai. Each is that company's own website, with its own limits and privacy terms.
+
 ## What's new in 0.6: one bar
 
 - **One bar, at the bottom.** Type and press Enter: an address opens, anything else searches the web. Nothing to set up. Tap *Plan it with Nexus* to hand it over.
