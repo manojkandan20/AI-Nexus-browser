@@ -204,8 +204,8 @@ fun SettingsScreen(state: AppState) {
     if (confirmWipe) AlertDialog(
         onDismissRequest = { confirmWipe = false },
         title = { Text("Delete all your data?") },
-        text = { Text("History, bookmarks, workspaces, memory, page versions, prices and clipboard are deleted from this phone. Your AI key and settings stay.") },
-        confirmButton = { NexusTextButton("Delete everything", { state.store.wipeEverything(); confirmWipe = false; state.announce("All data deleted") }) },
+        text = { Text("History, bookmarks, workspaces, goals, watched pages, your open plan, memory, page versions, prices and clipboard are deleted from this phone. Your AI key and settings stay.") },
+        confirmButton = { NexusTextButton("Delete everything", { state.store.wipeEverything(); state.life.wipe(); state.saveTask(null); confirmWipe = false; state.announce("All data deleted") }) },
         dismissButton = { NexusTextButton("Cancel", { confirmWipe = false }) },
     )
 }

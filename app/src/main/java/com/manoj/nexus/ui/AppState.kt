@@ -108,6 +108,47 @@ class AppState(context: Context, val store: NexusStore, val settings: SettingsSt
     var researchText by mutableStateOf("")
     var researchSources by mutableStateOf<List<Source>>(emptyList())
 
+    /** The plan being worked through step by step, kept across restarts. */
+    var task by mutableStateOf(com.manoj.nexus.ai.AgentTask.fromJson(settings.agentTask))
+        private set
+    /** The tab showing the task's current step. The strip above the bar shows only there. */
+    var taskTab by mutableStateOf(-1L)
+        private set
+    /** Research running for the person, so it can be stopped. Null when nothing runs. */
+    var agentJob by mutableStateOf<kotlinx.coroutines.Job?>(null)
+
+    fun saveTask(t: com.manoj.nexus.ai.AgentTask?) {
+        task = t
+        settings.agentTask = t?.toJson() ?: ""
+        if (t == null) taskTab = -1L
+    }
+
+    /** Opens a step's search, reusing the task's tab so five steps don't leave five tabs. */
+    fun openStep(index: Int) {
+        val step = task?.steps?.getOrNull(index) ?: return
+        toBrowser()
+        val url = browser.searchUrl(step.query)
+        val own = browser.tabs.firstOrNull { it.id == taskTab } ?: browser.active?.takeIf { it.isHome }
+        if (own != null) { browser.switchTo(own); browser.navigate(url) } else browser.newTab(url)
+        taskTab = browser.active?.id ?: -1L
+        announce("Step ${index + 1}: ${step.label}")
+    }
+
+    /** Marks the current step done, then opens the next one, or the finished plan. */
+    fun nextStep() {
+        val t = task ?: return
+        if (t.finished) return
+        val after = t.mark(t.current, true)
+        saveTask(after)
+        if (after.finished) { announce("All steps done"); open(Screen.Agent(after.goal)) } else openStep(after.current)
+    }
+
+    fun stopAgent() {
+        agentJob?.cancel(); agentJob = null
+        ant = AntState.Idle
+        announce("Stopped")
+    }
+
     init {
         browser.onPageRead = { tab, info ->
             if (settings.predictiveNavigation) {

@@ -13,9 +13,18 @@ OUT = "e2e-out"
 os.makedirs(OUT, exist_ok=True)
 report, failures = [], []
 n = 0
+T0 = time.time()
+
+def log(text):
+    """Printed straight away with the time, so a slow or stuck step shows in the live log."""
+    print(f"[{time.time() - T0:6.0f}s] {text}", flush=True)
 
 def adb(*a, check=True):
-    r = subprocess.run(["adb", *a], capture_output=True, text=True)
+    try:
+        r = subprocess.run(["adb", *a], capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        log("adb took over 60 s: " + " ".join(a))
+        return ""
     if check and r.returncode != 0:
         print(r.stdout, r.stderr)
     return r.stdout
@@ -25,7 +34,12 @@ def alive():
 
 def dump():
     for _ in range(4):
-        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        # Remove the old dump first: if this one fails, a stale screen must not pass for the new one.
+        adb("shell", "rm", "-f", "/sdcard/ui.xml", check=False)
+        began = time.time()
+        said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False).strip()
+        if time.time() - began > 8:
+            log(f"reading the screen took {time.time() - began:.0f} s: {said[:120]}")
         x = adb("shell", "cat", "/sdcard/ui.xml", check=False)
         if "<hierarchy" in x:
             return ET.fromstring(x[x.index("<hierarchy"):])
@@ -69,7 +83,7 @@ def shot(name, expect=None):
     n += 1
     path = f"{OUT}/{n:02d}-{name}.png"
     with open(path, "wb") as f:
-        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
     ok = alive()
     if not ok:
         failures.append(f"App not running at step '{name}'")
@@ -79,6 +93,7 @@ def shot(name, expect=None):
         if not seen:
             failures.append(f"Step '{name}': expected '{expect}' on screen")
     report.append(f"{n:02d} {name}: {'running' if ok else 'CRASHED'}" + ("" if expect is None else f", '{expect}' {'shown' if seen else 'MISSING'}"))
+    log(report[-1])
 
 def tap_scroll(label, exact=False, wait=2, required=True, swipes=10):
     """Scrolls down until the label shows, then taps it. Closes the keyboard first, so swipes don't type."""
@@ -159,8 +174,23 @@ shot("ask-ai-answer", "Address and search")
 start()
 type_in_bar("plan a family trip to Coorg")
 tap("Plan it with Nexus", wait=3)
-shot("agent-from-bar", "Task agent")
-back()
+shot("agent-plan-check", "Check the plan")
+tap_scroll("For this task Nexus", wait=1, required=False)
+shot("agent-permissions", "Signs in, books, pays")
+tap("Start", exact=True, wait=7)
+shot("agent-step-on-page", "Step 1 of 5")
+tap("Done, next step", exact=True, wait=6)
+shot("agent-step-two", "Step 2 of 5")
+tap("Step 2 of 5", wait=2)
+shot("agent-trail", "Your plan")
+tap("Mark step 2 as done", exact=True, wait=1)
+shot("agent-trail-marked", "Step 3 of 5")
+# Closing the app keeps the place in the plan.
+start()
+shot("home-with-task", "Step 3 of 5")
+tap("Step 3 of 5", wait=2)
+tap("End this plan", exact=True, wait=1)
+tap("End plan", exact=True, wait=1)
 
 # 4a. A goal, from the Library
 start()
@@ -176,7 +206,7 @@ tap("Budget", exact=True, wait=1.5)
 shot("goal-budget", "Total")
 tap("Overview", exact=True, wait=1.5)
 tap("Plan with the agent", wait=3)
-shot("agent-plan", "Task agent")
+shot("agent-plan", "Check the plan")
 back()
 
 # 4c. The goal is now on the trail

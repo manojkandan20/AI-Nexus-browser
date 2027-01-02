@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.manoj.nexus.designsystem.Nexus
@@ -32,33 +34,42 @@ import com.manoj.nexus.designsystem.Nexus
  */
 data class TrailStop(val icon: ImageVector, val title: String, val line: String, val onClick: () -> Unit)
 
-/** Dots down the middle of the marker column. [fromCentre] starts them at the first marker. */
+/** Dots down the middle of the marker column. They start at the first marker and can stop at the last one. */
 @Composable
-fun Modifier.trailDots(fromCentre: Boolean = false): Modifier {
+fun Modifier.trailDots(fromCentre: Boolean = false, toCentre: Boolean = false): Modifier {
     val ink = MaterialTheme.colorScheme.onSurface
     val node = Nexus.sizes.trailNode
     return drawBehind {
         val step = 10.dp.toPx()
         var y = if (fromCentre) size.height / 2f else step / 2f
-        while (y < size.height) {
+        val end = if (toCentre) size.height / 2f else size.height
+        while (y < end) {
             drawCircle(ink, radius = 2.dp.toPx(), center = Offset(node.toPx() / 2f, y))
             y += step
         }
     }
 }
 
-/** A round marker. Amber with the ant means Nexus; an outlined icon means yours. */
+/**
+ * A round marker. Amber with the ant means Nexus; an outlined icon means yours; filled means done.
+ * With [number] it shows the step's number, and [current] fills it in the person's own colour.
+ */
 @Composable
-fun TrailNode(icon: ImageVector?, amber: Boolean = false) {
+fun TrailNode(icon: ImageVector?, amber: Boolean = false, filled: Boolean = false, number: Int? = null, current: Boolean = false) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = CircleShape,
-        color = if (amber) Nexus.extra.aiAccent else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (amber) Nexus.extra.onAiAccent else MaterialTheme.colorScheme.onSurface,
-        border = if (amber) null else BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
+        color = when { amber -> Nexus.extra.aiAccent; filled -> scheme.onSurface; current -> scheme.primary; else -> scheme.surfaceContainer },
+        contentColor = when { amber -> Nexus.extra.onAiAccent; filled -> scheme.surface; current -> scheme.onPrimary; else -> scheme.onSurface },
+        border = if (amber || filled || current) null else BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface),
         modifier = Modifier.size(Nexus.sizes.trailNode),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (icon == null) Ant(width = 28.dp, color = Nexus.extra.onAiAccent, eye = Nexus.extra.aiAccent)
+            if (number != null) {
+                // The digit keeps its size at large text settings; TalkBack reads the step number from the row.
+                val size = with(LocalDensity.current) { 16.dp.toSp() }
+                Text("$number", fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold)
+            } else if (icon == null) Ant(width = 28.dp, color = Nexus.extra.onAiAccent, eye = Nexus.extra.aiAccent)
             else Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -124,6 +125,7 @@ private fun unfinishedStops(state: AppState): List<TrailStop> {
         if (state.focusEndsAt > System.currentTimeMillis()) {
             add(TrailStop(Icons.Filled.CenterFocusStrong, state.focusObjective, "Focus session running") { state.open(Screen.Focus) })
         }
+        state.task?.let { t -> add(TrailStop(Icons.Filled.Checklist, t.goal, t.status) { state.open(Screen.Agent(t.goal)) }) }
         state.life.goals.filter { !it.archived }.take(2).forEach { g ->
             val next = g.checklist.firstOrNull { !it.done }?.text
             val line = when {

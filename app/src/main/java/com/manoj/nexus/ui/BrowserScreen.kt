@@ -168,7 +168,10 @@ fun BrowserScreen(state: AppState) {
             }
         }
 
-        val showNext = state.settings.mood != Mood.Focus && state.settings.predictiveNavigation &&
+        val task = state.task
+        val onStep = !editing && task != null && !task.finished && tab != null && !tab.isHome && tab.id == state.taskTab
+        if (onStep && task != null) TaskStrip(state, task)
+        val showNext = !onStep && state.settings.mood != Mood.Focus && state.settings.predictiveNavigation &&
             tab != null && !tab.isHome && !editing && state.predictions.isNotEmpty()
         if (showNext) PredictionRow(state)
         if (!editing) AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
@@ -512,6 +515,26 @@ private fun ChoiceCard(state: AppState, intent: BarIntent, chosen: Boolean, onCl
 // ------------------------------------------------------------------------------------------------
 // Above the bar on a page
 // ------------------------------------------------------------------------------------------------
+
+/** Your place in the plan, on the tab that belongs to it. Tap the words for the whole plan. */
+@Composable
+private fun TaskStrip(state: AppState, task: com.manoj.nexus.ai.AgentTask) {
+    Surface(color = glassFill()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = Nexus.spacing.sm)) {
+            Surface(
+                onClick = { state.open(Screen.Agent(task.goal)) },
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f).heightIn(min = Nexus.sizes.touchTarget).semantics { role = Role.Button; stateDescription = "Opens your plan" },
+            ) {
+                Box(Modifier.padding(horizontal = Nexus.spacing.lg, vertical = Nexus.spacing.sm), contentAlignment = Alignment.CenterStart) {
+                    Text(task.status, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            com.manoj.nexus.designsystem.NexusTextButton(if (task.current == task.steps.lastIndex) "Done" else "Done, next step", { state.nextStep() })
+        }
+    }
+}
 
 @Composable
 private fun PredictionRow(state: AppState) {

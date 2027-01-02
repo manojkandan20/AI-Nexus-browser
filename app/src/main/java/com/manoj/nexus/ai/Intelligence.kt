@@ -305,6 +305,15 @@ object IntentEngine {
         return m.value.trim()
     }
 
+    /** The destination in "plan a family trip to Coorg under ₹20,000", or null when none is named. */
+    fun placeOf(goal: String): String? {
+        if (listOf("trip", "travel", "vacation", "holiday", "itinerary").none { goal.contains(it, true) }) return null
+        return Regex("\\b(?:trip|travel|vacation|holiday|itinerary)\\b.*?\\b(?:to|in)\\s+(\\p{L}[\\p{L} .'-]*?)(?=\\s+(?:under|below|within|for|with|from|on|by|in|and)\\b|\\s*[,?!.₹\\d]|\\s*$)", RegexOption.IGNORE_CASE)
+            .find(goal)?.groupValues?.get(1)?.trim()?.takeIf { p -> p.length > 2 && p.lowercase().split(" ").none { it in NOT_PLACES } }
+    }
+
+    private val NOT_PLACES = setOf("a", "an", "the", "my", "me", "us", "our", "two", "three", "four", "five", "days", "family", "friends", "kids", "couple", "couples", "summer", "winter", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "next", "this")
+
     fun offlinePlan(goal: String): IntentPlan {
         val t = goal.lowercase()
         val budget = budgetOf(goal)
@@ -315,6 +324,14 @@ object IntentEngine {
             .trim()
         val within = budget?.let { " under $it" } ?: ""
         val steps = when {
+            // "trip to Coorg": the place is already chosen, so don't suggest choosing one.
+            placeOf(goal) != null -> placeOf(goal)!!.let { place -> listOf(
+                Suggestion("See what's there", "things to do in $place"),
+                Suggestion("Compare stays", "best places to stay in $place$within"),
+                Suggestion("Compare transport", "how to reach $place"),
+                Suggestion("Build a day plan", "$place itinerary"),
+                Suggestion("Check costs", "$place trip cost$within"),
+            ) }
             listOf("trip", "travel", "vacation", "holiday", "itinerary").any { t.contains(it) } -> listOf(
                 Suggestion("Shortlist destinations", "best destinations for a $core$within"),
                 Suggestion("Compare stays", "best value hotels for a $core$within"),
@@ -323,7 +340,7 @@ object IntentEngine {
                 Suggestion("Check costs", "$core budget breakdown$within"),
             )
             listOf("buy", "best", "phone", "laptop", "smartphone", "under", "cheapest").any { t.contains(it) } -> listOf(
-                Suggestion("Find top picks", "$core$within 2026"),
+                Suggestion("Find top picks", "$core$within ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)}"),
                 Suggestion("Compare specifications", "$core specs comparison"),
                 Suggestion("Read owner reviews", "$core reviews reddit"),
                 Suggestion("Check price history", "$core price history"),

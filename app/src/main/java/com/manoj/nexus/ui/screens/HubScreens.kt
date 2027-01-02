@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Flag
@@ -52,11 +53,12 @@ fun TasksScreen(state: AppState) {
         LazyColumn(Modifier.weight(1f).padding(horizontal = Nexus.spacing.gutter)) {
             item {
                 SectionHeader(if (state.ant is AntState.Found) "Ready for you" else "Working now")
-                if (state.ant is AntState.Idle) Text(
+                state.task?.let { t -> NexusListRow(t.goal, supporting = t.status, icon = Icons.Filled.Checklist, onClick = { state.open(Screen.Agent(t.goal)) }) }
+                if (state.ant is AntState.Idle) { if (state.task == null) Text(
                     "Nothing running. Give Nexus a task and its progress shows here.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) else AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
+                ) } else AntLane(state.ant, onOpenResults = { state.open(Screen.Research) }, showAnt = state.settings.mascotEnabled)
             }
             if (state.researchText.isNotBlank()) item {
                 NexusListRow("Latest research", supporting = state.researchGoal.ifBlank { "What Nexus found last" }, icon = Icons.Filled.TravelExplore, onClick = { state.open(Screen.Research) })
